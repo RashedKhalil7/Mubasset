@@ -143,10 +143,21 @@ class _OptionsScreenState extends State<OptionsScreen> {
                     ),
                     _inset(),
                     _rowTile(
+                      icon: Icons.notifications_none,
+                      label: 'Mute notifications',
+                      trailing: CupertinoSwitch(
+                        value: _mute,
+                        activeTrackColor: _green,
+                        onChanged: (v) => setState(() => _mute = v),
+                      ),
+                    ),
+                    _inset(),
+                    _rowTile(
                       icon: Icons.push_pin_outlined,
                       label: 'Pin chat',
                       trailing: CupertinoSwitch(
                         value: _pin,
+                        activeTrackColor: _green,
                         activeTrackColor: _green,
                         onChanged: (v) => setState(() => _pin = v),
                       ),
@@ -229,6 +240,7 @@ class _OptionsScreenState extends State<OptionsScreen> {
             height: 48,
             alignment: Alignment.center,
             decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.08),
               color: Colors.white.withValues(alpha: 0.08),
               shape: BoxShape.circle,
             ),
