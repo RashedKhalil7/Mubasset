@@ -5,8 +5,6 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
-import '../Login_Feature/login.dart';
-import '../services/api_service.dart';
 
 /// Standalone "Options" screen (right screen of the Mubasset mockup).
 /// Run on its own with:  flutter run -t lib/options_screen.dart
@@ -32,7 +30,6 @@ const _ink = Color(0xFF15201A);
 const _muted = Color(0xFF8B938D);
 const _line = Color(0xFFEDEFEE);
 const _bg = Color(0xFFF5F7F6);
-const _danger = Color(0xFFE5484D);
 
 class OptionsScreen extends StatefulWidget {
   const OptionsScreen({super.key, this.messages = const []});
@@ -143,21 +140,10 @@ class _OptionsScreenState extends State<OptionsScreen> {
                     ),
                     _inset(),
                     _rowTile(
-                      icon: Icons.notifications_none,
-                      label: 'Mute notifications',
-                      trailing: CupertinoSwitch(
-                        value: _mute,
-                        activeTrackColor: _green,
-                        onChanged: (v) => setState(() => _mute = v),
-                      ),
-                    ),
-                    _inset(),
-                    _rowTile(
                       icon: Icons.push_pin_outlined,
                       label: 'Pin chat',
                       trailing: CupertinoSwitch(
                         value: _pin,
-                        activeTrackColor: _green,
                         activeTrackColor: _green,
                         onChanged: (v) => setState(() => _pin = v),
                       ),
@@ -186,8 +172,6 @@ class _OptionsScreenState extends State<OptionsScreen> {
                       trailing: const _Chevron(),
                     ),
                   ]),
-                  const SizedBox(height: 24),
-                  _deleteButton(),
                 ],
               ),
             ),
@@ -240,7 +224,6 @@ class _OptionsScreenState extends State<OptionsScreen> {
             height: 48,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.08),
               color: Colors.white.withValues(alpha: 0.08),
               shape: BoxShape.circle,
             ),
@@ -337,72 +320,6 @@ class _OptionsScreenState extends State<OptionsScreen> {
             ),
             trailing,
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _deleteButton() {
-    return SizedBox(
-      width: double.infinity,
-      child: OutlinedButton(
-        onPressed: () async {
-          // Show confirmation dialog
-          final shouldLogout = await showDialog<bool>(
-            context: context,
-            builder: (context) {
-              return AlertDialog(
-                title: const Text('Log out'),
-                content: const Text('Are you sure you want to log out?'),
-                actions: [
-                  TextButton(
-                    onPressed: () {
-                      Navigator.pop(context, false);
-                    },
-                    child: const Text('Cancel'),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      Navigator.pop(context, true);
-                    },
-                    child: const Text('Log out'),
-                  ),
-                ],
-              );
-            },
-          );
-
-          if (shouldLogout != true) {
-            return;
-          }
-
-          try {
-            await ApiService.logout();
-
-            if (!context.mounted) return;
-
-            Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(builder: (_) => const LoginScreen()),
-              (route) => false,
-            );
-          } catch (e) {
-            print('Logout error: $e');
-          }
-        },
-        style: OutlinedButton.styleFrom(
-          padding: const EdgeInsets.symmetric(vertical: 18),
-          side: const BorderSide(color: _danger, width: 1.5),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-        ),
-        child: const Text(
-          'Log out',
-          style: TextStyle(
-            color: _danger,
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-          ),
         ),
       ),
     );

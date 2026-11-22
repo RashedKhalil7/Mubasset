@@ -1,5 +1,7 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import '../Login_Feature/login.dart';
 import '../services/api_service.dart';
 
 /// Standalone "Menu" screen for the Mubasset app.
@@ -43,14 +45,6 @@ class MenuScreen extends StatefulWidget {
   final VoidCallback? onNewChat;
 
   const MenuScreen({super.key, this.onPinChat, this.onNewChat});
-  /// Called when the user taps Pin Chat. Connect this to the active chat screen
-  /// to pin the current conversation.
-  final VoidCallback? onPinChat;
-
-  /// Called when the user taps New Chat.
-  final VoidCallback? onNewChat;
-
-  const MenuScreen({super.key, this.onPinChat, this.onNewChat});
 
   @override
   State<MenuScreen> createState() => _MenuScreenState();
@@ -61,6 +55,7 @@ class _MenuScreenState extends State<MenuScreen> {
   String? _avatarUrl;
   bool _isLoadingUser = true;
   bool _showPinnedChats = false;
+  bool _muteNotifications = true;
 
   @override
   void initState() {
@@ -112,49 +107,10 @@ class _MenuScreenState extends State<MenuScreen> {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: _pinChatButton(),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: _pinChatButton(),
-            ),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
                 children: [
-                  if (_showPinnedChats) ...[
-                    const Padding(
-                      padding: EdgeInsets.only(left: 4, bottom: 8),
-                      child: Text(
-                        'PINNED CHATS',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 1.2,
-                          color: _muted,
-                        ),
-                      ),
-                    ),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(14),
-                      margin: const EdgeInsets.only(bottom: 12),
-                      decoration: BoxDecoration(
-                        color: _mint,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Row(
-                        children: [
-                          Icon(Icons.push_pin_outlined, color: _green),
-                          SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              'Your pinned chats will appear here.',
-                              style: TextStyle(color: _ink, fontSize: 14),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
                   if (_showPinnedChats) ...[
                     const Padding(
                       padding: EdgeInsets.only(left: 4, bottom: 8),
@@ -218,14 +174,10 @@ class _MenuScreenState extends State<MenuScreen> {
                     ),
                   ),
 
-                  _navTile(Icons.home_outlined, 'Home'),
-                  _navTile(Icons.school_outlined, 'My Learning'),
                   _navTile(Icons.quiz_outlined, 'Quizzes'),
                   _navTile(Icons.menu_book_outlined, 'Study Materials'),
-                  _navTile(Icons.document_scanner_outlined, 'Scan & Learn'),
                   _navTile(Icons.insights_outlined, 'My Progress'),
                   _navTile(Icons.lightbulb_outline, 'Recommendations'),
-                  _navTile(Icons.bookmark_border, 'Saved'),
                   _navTile(Icons.settings_outlined, 'Settings'),
                   const SizedBox(height: 8),
                   Padding(
@@ -265,6 +217,8 @@ class _MenuScreenState extends State<MenuScreen> {
                       ],
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  _logoutTile(),
                 ],
               ),
             ),
@@ -324,7 +278,6 @@ class _MenuScreenState extends State<MenuScreen> {
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: widget.onNewChat,
-        onTap: widget.onNewChat,
         child: const Padding(
           padding: EdgeInsets.symmetric(
             vertical: 20,
@@ -345,60 +298,6 @@ class _MenuScreenState extends State<MenuScreen> {
                   fontSize: 17,
                   fontWeight: FontWeight.w600,
                 ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _pinChatButton() {
-    return Material(
-      color: _mint,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () {
-          setState(() => _showPinnedChats = !_showPinnedChats);
-
-          if (widget.onPinChat != null) {
-            widget.onPinChat!();
-          } else {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text(
-                  'Pinned Chats opened. Connect onPinChat to pin the active conversation.',
-                ),
-                duration: Duration(seconds: 3),
-              ),
-            );
-          }
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
-          child: Row(
-            children: [
-              Icon(
-                _showPinnedChats ? Icons.push_pin : Icons.push_pin_outlined,
-                color: _green,
-                size: 22,
-              ),
-              const SizedBox(width: 14),
-              const Expanded(
-                child: Text(
-                  'Pin Chat',
-                  style: TextStyle(
-                    color: _ink,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              Icon(
-                _showPinnedChats ? Icons.keyboard_arrow_up : Icons.chevron_right,
-                color: _green,
-                size: 22,
               ),
             ],
           ),
@@ -560,6 +459,71 @@ class _MenuScreenState extends State<MenuScreen> {
               color: _muted,
               size: 22,
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ── Log out ──────────────────────────────────────────────────────────────
+  Widget _logoutTile() {
+    return InkWell(
+      onTap: () async {
+        final shouldLogout = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Log out'),
+            content: const Text('Are you sure you want to log out?'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Log out'),
+              ),
+            ],
+          ),
+        );
+
+        if (shouldLogout != true) return;
+
+        try {
+          await ApiService.logout();
+
+          if (!mounted) return;
+
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => const LoginScreen()),
+            (route) => false,
+          );
+        } catch (e) {
+          if (!mounted) return;
+          debugPrint('Logout error: $e');
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not log out: $e')),
+          );
+        }
+      },
+      borderRadius: BorderRadius.circular(12),
+      child: const Padding(
+        padding: EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+        child: Row(
+          children: [
+            Icon(Icons.logout, color: Colors.red, size: 22),
+            SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                'Log out',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.red,
+                ),
+              ),
+            ),
+            Icon(Icons.chevron_right, color: _muted, size: 22),
           ],
         ),
       ),
