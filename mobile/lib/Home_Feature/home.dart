@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-
+import '../services/RightToLeft.dart';
 import '../screens/menu_screen.dart';
 import '../screens/options_screen.dart';
 import '../services/api_service.dart';
@@ -152,7 +152,6 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!_scrollController.hasClients) {
         return;
       }
-
       _scrollController.animateTo(
         _scrollController.position.maxScrollExtent,
         duration: const Duration(milliseconds: 300),
@@ -191,10 +190,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
         leading: IconButton(
           onPressed: () {
-            Navigator.push(
+            CustomNavigation.slideFromLeft(
               context,
-              MaterialPageRoute(builder: (context) => MenuScreen()),
+              const MenuScreen(),
             );
+            // Navigator.push(
+            //   context,
+            //   MaterialPageRoute(builder: (context) => MenuScreen()),
+            // );
           },
           icon: const Icon(Icons.menu, color: Colors.black, size: 32),
         ),
@@ -202,22 +205,38 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: [
           IconButton(
             onPressed: () {
-              Navigator.push(
+
+
+              CustomNavigation.slideFromRight(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => OptionsScreen(
-                    messages: _messages
-                        .map(
-                          (message) => ChatExportMessage(
-                            text: message.text,
-                            isUser: message.isUser,
-                            time: message.time,
-                          ),
-                        )
-                        .toList(growable: false),
-                  ),
+                OptionsScreen(
+                  messages: _messages
+                      .map(
+                        (message) => ChatExportMessage(
+                      text: message.text,
+                      isUser: message.isUser,
+                      time: message.time,
+                    ),
+                  )
+                      .toList(growable: false),
                 ),
               );
+              // Navigator.push(
+              //   context,
+              //   MaterialPageRoute(
+              //     builder: (context) => OptionsScreen(
+              //       messages: _messages
+              //           .map(
+              //             (message) => ChatExportMessage(
+              //               text: message.text,
+              //               isUser: message.isUser,
+              //               time: message.time,
+              //             ),
+              //           )
+              //           .toList(growable: false),
+              //     ),
+              //   ),
+              // );
             },
             icon: const Icon(Icons.more_horiz, color: Colors.black, size: 28),
           ),
@@ -259,7 +278,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         width: 6,
                       ),
                     ),
-
                     child: Center(
                       child: Container(
                         width: 205,
@@ -366,7 +384,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       shape: BoxShape.circle,
                       color: Color(0xFF19231F),
                     ),
-
                     child: IconButton(
                       onPressed: () {},
                       icon: const Icon(
@@ -503,8 +520,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
 
               const SizedBox(width: 12),
-
-              // Bot message
+            // Bot message
               Expanded(
                 child: _MessageBubble(
                   text: message.text,

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import 'about.dart';
 
 
 /// Standalone "Options" screen (right screen of the Mubasset mockup).
@@ -165,13 +166,21 @@ class _OptionsScreenState extends State<OptionsScreen> {
                     ),
                   ]),
                   const SizedBox(height: 20),
-                  _card([
-                    _rowTile(
-                      icon: Icons.info_outline,
-                      label: 'About Mubasset',
-                      trailing: const _Chevron(),
-                    ),
-                  ]),
+                _card([
+                  _rowTile(
+                    icon: Icons.info_outline,
+                    label: 'About Mubasset',
+                    trailing: const _Chevron(),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const AboutMubassetPage(),
+                        ),
+                      );
+                    },
+                  ),
+                ]),
                 ],
               ),
             ),
