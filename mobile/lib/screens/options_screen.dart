@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
-import 'about.dart';
+import '../services/api_service.dart';
 
 
 /// Standalone "Options" screen (right screen of the Mubasset mockup).
@@ -18,7 +18,11 @@ class OptionsApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: const OptionsScreen(),
+      // Opens a standalone preview without a real conversation.
+      home: const OptionsScreen(
+        conversationId: 0,
+        isPinned: false,
+      ),
     );
   }
 }
@@ -32,17 +36,75 @@ const _muted = Color(0xFF8B938D);
 const _line = Color(0xFFEDEFEE);
 const _bg = Color(0xFFF5F7F6);
 
+// Options for the currently active conversation.
 class OptionsScreen extends StatefulWidget {
-  const OptionsScreen({super.key, this.messages = const []});
+  const OptionsScreen({
+    super.key,
+    this.messages = const [],
+    required this.conversationId,
+    required this.isPinned,
+  });
 
   final List<ChatExportMessage> messages;
+  final int conversationId;
+  final bool isPinned;
 
   @override
   State<OptionsScreen> createState() => _OptionsScreenState();
 }
 
 class _OptionsScreenState extends State<OptionsScreen> {
-  bool _pin = false;
+  // Tracks the current pin status of the conversation.
+  late bool _pin;
+
+  @override
+  void initState() {
+    super.initState();
+    _pin = widget.isPinned;
+  }
+
+    // Updates the conversation's pin status through the backend.
+  Future<void> _updatePinStatus(bool value) async {
+    if (widget.conversationId == 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No conversation selected.')),
+      );
+      return;
+    }
+
+    final previousValue = _pin;
+
+    setState(() {
+      _pin = value;
+    });
+
+    try {
+      await ApiService.setConversationPinned(
+        conversationId: widget.conversationId,
+        isPinned: value,
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(value ? 'Chat pinned successfully.' : 'Chat unpinned successfully.'),
+        ),
+      );
+
+      Navigator.pop(context, value);
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _pin = previousValue;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to update pin status: $e')),
+      );
+    }
+  }
 
   Future<void> _exportChat() async {
     final arabicFont = pw.Font.ttf(
@@ -142,11 +204,11 @@ class _OptionsScreenState extends State<OptionsScreen> {
                     _inset(),
                     _rowTile(
                       icon: Icons.push_pin_outlined,
-                      label: 'Pin chat',
+                      label: _pin ? 'Unpin chat' : 'Pin chat',
                       trailing: CupertinoSwitch(
                         value: _pin,
                         activeTrackColor: _green,
-                        onChanged: (v) => setState(() => _pin = v),
+                        onChanged: _updatePinStatus,
                       ),
                     ),
                   ]),
@@ -166,21 +228,21 @@ class _OptionsScreenState extends State<OptionsScreen> {
                     ),
                   ]),
                   const SizedBox(height: 20),
-                _card([
-                  _rowTile(
-                    icon: Icons.info_outline,
-                    label: 'About Mubasset',
-                    trailing: const _Chevron(),
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const AboutMubassetPage(),
-                        ),
-                      );
-                    },
-                  ),
-                ]),
+                // _card([
+                //   _rowTile(
+                //     icon: Icons.info_outline,
+                //     label: 'About Mubasset',
+                //     trailing: const _Chevron(),
+                //     onTap: () {
+                //       Navigator.push(
+                //         context,
+                //         MaterialPageRoute(
+                //           builder: (context) => const AboutMubassetPage(),
+                //         ),
+                //       );
+                //     },
+                //   ),
+                // ]),
                 ],
               ),
             ),

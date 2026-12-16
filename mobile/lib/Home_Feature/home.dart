@@ -26,6 +26,11 @@ class _HomeScreenState extends State<HomeScreen> {
   // =====================================================
 
   bool _isLoading = false;
+  // Stores the current conversation ID.
+  int? _conversationId;
+
+  // Tracks whether the currently open conversation is pinned.
+  bool _isPinned = false;
 
   // Messages displayed in the Flutter UI.
   final List<_ChatMessage> _messages = [
@@ -72,25 +77,32 @@ class _HomeScreenState extends State<HomeScreen> {
     _scrollToBottom();
 
     try {
-      final data = await ApiService.chat(message: text);
-      final answer = (data['answer'] as String?)?.trim();
-      if (answer == null || answer.isEmpty) {
-        throw Exception('The assistant returned an empty response.');
-      }
+  // Create a conversation when sending the first message.
+  if (_conversationId == null) {
+    final conversation = await ApiService.createConversation();
 
-      // Add Gemini's answer to the UI.
-      if (!mounted) return;
+    _conversationId = int.tryParse(
+      conversation['id'].toString(),
+    );
 
-      setState(() {
-        _messages.add(
-          _ChatMessage(text: answer, isUser: false, time: _currentTime()),
-        );
+    if (_conversationId == null) {
+      throw Exception('Failed to create conversation ID.');
+    }
+  }
 
-        _isLoading = false;
-      });
+  // Send the message using the current conversation ID.
+    // Send the message and receive the assistant's response.
+      final data = await ApiService.chat(
+        message: text,
+        conversationId: _conversationId!,
+      );
 
-      _scrollToBottom();
-    } catch (e) {
+      // Extract the assistant's answer.
+      final answer = data['answer']?.toString() ??
+          data['response']?.toString() ??
+          '';
+    }
+    catch (e) {
       if (!mounted) return;
 
       setState(() {
@@ -109,6 +121,65 @@ class _HomeScreenState extends State<HomeScreen> {
       debugPrint('Chatbot error: $e');
 
       _scrollToBottom();
+    }
+  }
+
+
+    // Loads an existing conversation and displays its messages.
+  Future<void> _loadConversation(int conversationId) async {
+    // Show the loading indicator while retrieving the conversation.
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      // Retrieve the selected conversation from Django.
+      final conversation = await ApiService.getConversation(conversationId);
+
+      // Extract its messages.
+      final conversationMessages =
+          conversation['messages'] as List? ?? [];
+
+      // Convert API messages into Flutter chat messages.
+      final loadedMessages = conversationMessages.map((message) {
+        return _ChatMessage(
+          text: message['content']?.toString() ?? '',
+          isUser: message['role'] == 'user',
+          time: message['created_at'] != null
+              ? DateTime.parse(message['created_at'].toString())
+                  .toLocal()
+                  .toString()
+                  .substring(11, 16)
+              : '',
+        );
+      }).toList();
+
+      // Update the active conversation and displayed messages.
+      if (!mounted) return;
+
+      setState(() {
+        _conversationId = conversationId;
+        _messages
+          ..clear()
+          ..addAll(loadedMessages);
+        _isLoading = false;
+      });
+
+      // Scroll to the latest message.
+      _scrollToBottom();
+    } catch (e) {
+      // Stop if the screen is no longer active.
+      if (!mounted) return;
+
+      setState(() {
+        _isLoading = false;
+      });
+
+      debugPrint('Failed to load conversation: $e');
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not load conversation: $e')),
+      );
     }
   }
 
@@ -190,9 +261,28 @@ class _HomeScreenState extends State<HomeScreen> {
 
         leading: IconButton(
           onPressed: () {
+            // Open the menu and handle selection of previous conversations.
             CustomNavigation.slideFromLeft(
               context,
-              const MenuScreen(),
+              MenuScreen(
+                onOpenConversation: (conversationId) {
+                  // Close the menu.
+                  Navigator.pop(context);
+
+                  // Load the selected conversation.
+                  _loadConversation(conversationId);
+                },
+                onNewChat: () {
+                  // Start a fresh conversation.
+                  setState(() {
+                    _conversationId = null;
+                    _messages.clear();
+                    _isLoading = false;
+                  });
+
+                  Navigator.pop(context);
+                },
+              ),
             );
             // Navigator.push(
             //   context,
@@ -204,7 +294,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
         actions: [
           IconButton(
-            onPressed: () {
+            onPressed: () async {
 
 
               CustomNavigation.slideFromRight(
@@ -219,24 +309,38 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   )
                       .toList(growable: false),
+
+                      // Identifies the active conversation and its pin status.
+                      conversationId: _conversationId ?? 0,
+                      isPinned: _isPinned,
                 ),
               );
-              // Navigator.push(
-              //   context,
-              //   MaterialPageRoute(
-              //     builder: (context) => OptionsScreen(
-              //       messages: _messages
-              //           .map(
-              //             (message) => ChatExportMessage(
-              //               text: message.text,
-              //               isUser: message.isUser,
-              //               time: message.time,
-              //             ),
-              //           )
-              //           .toList(growable: false),
-              //     ),
-              //   ),
-              // );
+              // Opens options for the current conversation.
+              final updatedPinStatus = await Navigator.push<bool>(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => OptionsScreen(
+                    messages: _messages
+                        .map(
+                          (message) => ChatExportMessage(
+                            text: message.text,
+                            isUser: message.isUser,
+                            time: message.time,
+                          ),
+                        )
+                        .toList(growable: false),
+                    conversationId: _conversationId ?? 0,
+                    isPinned: _isPinned,
+                  ),
+                ),
+              );
+
+              // Updates the local pin status after returning from Options.
+              if (updatedPinStatus != null && mounted) {
+                setState(() {
+                  _isPinned = updatedPinStatus;
+                });
+              }
             },
             icon: const Icon(Icons.more_horiz, color: Colors.black, size: 28),
           ),
