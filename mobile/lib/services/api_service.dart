@@ -198,42 +198,294 @@ class ApiService {
     throw Exception(data['detail'] ?? data.toString());
   }
 
-  // --------------------------------------------------
-  // LEARNING CHAT
-  // --------------------------------------------------
 
-  static Future<Map<String, dynamic>> chat({required String message}) async {
+  // Creates a new conversation for the authenticated user.
+  static Future<Map<String, dynamic>> createConversation({
+    String title = 'New Chat',
+  }) async {
+    // Get the stored access token.
     var token = await getAccessToken();
 
-    Future<http.Response> send(String? accessToken) {
-      final headers = <String, String>{'Content-Type': 'application/json'};
-      if (accessToken != null && accessToken.isNotEmpty) {
-        headers['Authorization'] = 'Bearer $accessToken';
-      }
-      return http.post(
-        Uri.parse('$baseUrl/api/learning/chat/'),
-        headers: headers,
-        body: jsonEncode({'message': message}),
+    // Send a request to create a new conversation.
+    Future<http.Response> send(String? accessToken) async {
+      return await http.post(
+        Uri.parse('$baseUrl/api/learning/conversations/'),
+        headers: {
+          'Content-Type': 'application/json',
+          if (accessToken != null && accessToken.isNotEmpty)
+            'Authorization': 'Bearer $accessToken',
+        },
+        body: jsonEncode({
+          'title': title,
+        }),
       );
     }
 
+    // Send the initial request.
     var response = await send(token);
+
+    // Refresh the access token and retry if it has expired.
     if (response.statusCode == 401 &&
         token != null &&
         token.isNotEmpty &&
         await refreshAccessToken()) {
       token = await getAccessToken();
-      if (token != null && token.isNotEmpty) {
-        response = await send(token);
+      response = await send(token);
+    }
+
+    // Decode the response returned by Django.
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+
+    // Return the created conversation if successful.
+    if (response.statusCode == 201) {
+      return data;
+    }
+
+    // Throw an exception if the request failed.
+    throw Exception(
+      data['message'] ??
+          data['detail'] ??
+          'Failed to create conversation.',
+    );
+  }
+
+
+    // Retrieves all conversations belonging to the authenticated user.
+  static Future<List<dynamic>> getConversations() async {
+    // Get the stored access token.
+    var token = await getAccessToken();
+
+    // Send a request to retrieve conversations.
+    Future<http.Response> send(String? accessToken) async {
+      return await http.get(
+        Uri.parse('$baseUrl/api/learning/conversations/'),
+        headers: {
+          'Content-Type': 'application/json',
+          if (accessToken != null && accessToken.isNotEmpty)
+            'Authorization': 'Bearer $accessToken',
+        },
+      );
+    }
+
+    // Send the initial request.
+    var response = await send(token);
+
+    // Refresh the token and retry if authentication has expired.
+    if (response.statusCode == 401 &&
+        token != null &&
+        token.isNotEmpty &&
+        await refreshAccessToken()) {
+      token = await getAccessToken();
+      response = await send(token);
+    }
+
+    // Decode the Django response.
+    final data = jsonDecode(response.body);
+
+    // Return the conversations if the request succeeds.
+    if (response.statusCode == 200) {
+      if (data is List) {
+        return data;
       }
+
+      throw Exception('Unexpected conversations response format.');
+    }
+
+    // Report an error if the request fails.
+    if (data is Map<String, dynamic>) {
+      throw Exception(
+        data['message'] ?? data['detail'] ?? 'Failed to load conversations.',
+      );
+    }
+
+    throw Exception('Failed to load conversations.');
+  }
+
+
+    // Retrieves one conversation, including its messages.
+  static Future<Map<String, dynamic>> getConversation(int id) async {
+    // Get the stored access token.
+    var token = await getAccessToken();
+
+    // Send a request for the selected conversation.
+    Future<http.Response> send(String? accessToken) async {
+      return await http.get(
+        Uri.parse('$baseUrl/api/learning/conversations/$id/'),
+        headers: {
+          'Content-Type': 'application/json',
+          if (accessToken != null && accessToken.isNotEmpty)
+            'Authorization': 'Bearer $accessToken',
+        },
+      );
+    }
+
+    // Send the initial request.
+    var response = await send(token);
+
+    // Refresh the token and retry if authentication has expired.
+    if (response.statusCode == 401 &&
+        token != null &&
+        token.isNotEmpty &&
+        await refreshAccessToken()) {
+      token = await getAccessToken();
+      response = await send(token);
+    }
+
+    // Decode the Django response.
+    final data = jsonDecode(response.body);
+
+    // Return the conversation if the request succeeds.
+    if (response.statusCode == 200 && data is Map<String, dynamic>) {
+      return data;
+    }
+
+    // Report API errors.
+    if (data is Map<String, dynamic>) {
+      throw Exception(
+        data['detail'] ?? data['message'] ?? 'Failed to load conversation.',
+      );
+    }
+
+    throw Exception('Failed to load conversation.');
+  }
+
+
+    // Updates whether a conversation is pinned or unpinned.
+  static Future<Map<String, dynamic>> setConversationPinned({
+    required int conversationId,
+    required bool isPinned,
+  }) async {
+    var token = await getAccessToken();
+
+    // Sends the pin status update to Django.
+    Future<http.Response> send(String? accessToken) {
+      return http.patch(
+        Uri.parse('$baseUrl/api/learning/conversations/$conversationId/'),
+        headers: {
+          'Content-Type': 'application/json',
+          if (accessToken != null && accessToken.isNotEmpty)
+            'Authorization': 'Bearer $accessToken',
+        },
+        body: jsonEncode({'is_pinned': isPinned}),
+      );
+    }
+
+    var response = await send(token);
+
+    // Refreshes the access token and retries once if it has expired.
+    if (response.statusCode == 401 &&
+        token != null &&
+        token.isNotEmpty &&
+        await refreshAccessToken()) {
+      token = await getAccessToken();
+      response = await send(token);
     }
 
     final data = jsonDecode(response.body) as Map<String, dynamic>;
+
     if (response.statusCode == 200) {
       return data;
     }
+
+    throw Exception(data['detail'] ?? 'Failed to update pin status');
+  }
+
+  // Deletes a conversation belonging to the authenticated user.
+  static Future<void> deleteConversation(int id) async {
+    // Get the stored access token.
+    var token = await getAccessToken();
+
+    // Send the DELETE request.
+    Future<http.Response> send(String? accessToken) async {
+      return await http.delete(
+        Uri.parse('$baseUrl/api/learning/conversations/$id/'),
+        headers: {
+          'Content-Type': 'application/json',
+          if (accessToken != null && accessToken.isNotEmpty)
+            'Authorization': 'Bearer $accessToken',
+        },
+      );
+    }
+
+    // Send the initial request.
+    var response = await send(token);
+
+    // Refresh the token and retry if authentication has expired.
+    if (response.statusCode == 401 &&
+        token != null &&
+        token.isNotEmpty &&
+        await refreshAccessToken()) {
+      token = await getAccessToken();
+      response = await send(token);
+    }
+
+    // Confirm that Django successfully deleted the conversation.
+    if (response.statusCode != 204 && response.statusCode != 200) {
+      final data = response.body.isNotEmpty
+          ? jsonDecode(response.body)
+          : null;
+
+      throw Exception(
+        data is Map<String, dynamic>
+            ? data['detail'] ?? 'Failed to delete conversation.'
+            : 'Failed to delete conversation.',
+      );
+    }
+  }
+
+  // --------------------------------------------------
+  // LEARNING CHAT
+  // --------------------------------------------------
+
+  // Sends a message to the chatbot inside a specific conversation.
+  static Future<Map<String, dynamic>> chat({
+    required String message,
+    required int conversationId,
+  }) async {
+    // Get the stored access token.
+    var token = await getAccessToken();
+
+    // Send the chat request to Django.
+    Future<http.Response> send(String? accessToken) async {
+      return await http.post(
+        Uri.parse('$baseUrl/api/learning/chat/'),
+        headers: {
+          'Content-Type': 'application/json',
+          if (accessToken != null && accessToken.isNotEmpty)
+            'Authorization': 'Bearer $accessToken',
+        },
+        body: jsonEncode({
+          'message': message,
+          'conversation_id': conversationId,
+        }),
+      );
+    }
+
+    // Send the initial request.
+    var response = await send(token);
+
+    // Refresh the token and retry if it has expired.
+    if (response.statusCode == 401 &&
+        token != null &&
+        token.isNotEmpty &&
+        await refreshAccessToken()) {
+      token = await getAccessToken();
+      response = await send(token);
+    }
+
+    // Decode the response from Django.
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+
+    // Return the chatbot response if successful.
+    if (response.statusCode == 200) {
+      return data;
+    }
+
+    // Throw an exception if the request failed.
     throw Exception(
-      data['message'] ?? data['detail'] ?? 'تعذر الاتصال بالمساعد.',
+      data['message'] ??
+          data['detail'] ??
+          'تعذر الاتصال بالمساعد.',
     );
   }
 

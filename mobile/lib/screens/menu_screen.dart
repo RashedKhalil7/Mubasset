@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import '../Login_Feature/login.dart';
 import '../services/api_service.dart';
 
+import 'about.dart';
+
 /// Standalone "Menu" screen for the Mubasset app.
 /// Run on its own with: flutter run -t lib/menu_screen.dart
 /// Or drop `MenuScreen` into your app and delete `main` / `MenuApp` below.
@@ -30,10 +32,14 @@ const _muted = Color(0xFF8B938D);
 const _line = Color(0xFFEDEFEE);
 
 // ── Data ─────────────────────────────────────────────────────────────────
+// Stores the information needed to display and open a conversation.
 class _Recent {
-  final String title, preview, time;
+  final int id;
+  final String title;
+  final String preview;
+  final String time;
 
-  const _Recent(this.title, this.preview, this.time);
+  const _Recent(this.id, this.title, this.preview, this.time);
 }
 
 class MenuScreen extends StatefulWidget {
@@ -44,7 +50,11 @@ class MenuScreen extends StatefulWidget {
   /// Called when the user taps New Chat.
   final VoidCallback? onNewChat;
 
-  const MenuScreen({super.key, this.onPinChat, this.onNewChat});
+
+  // Notifies HomeScreen when the user selects a previous conversation.
+  final void Function(int conversationId)? onOpenConversation;
+
+  const MenuScreen({super.key, this.onPinChat, this.onNewChat, this.onOpenConversation});
 
   @override
   State<MenuScreen> createState() => _MenuScreenState();
@@ -56,11 +66,25 @@ class _MenuScreenState extends State<MenuScreen> {
   bool _isLoadingUser = true;
   bool _showPinnedChats = false;
   bool _muteNotifications = true;
+    // Stores conversations retrieved from Django.
+  List<dynamic> _conversations = [];
+
+  // Tracks whether conversations are currently loading.
+  bool _isLoadingConversations = true;
+
+  // Stores any error encountered while loading conversations.
+  String? _conversationError;
 
   @override
   void initState() {
     super.initState();
+
+     // Load the user's profile.
     _loadUser();
+
+    // Load the user's previous conversations.
+    _loadConversations();
+
   }
 
   // ── Load logged-in user from Django ─────────────────────────────────────
@@ -90,6 +114,116 @@ class _MenuScreenState extends State<MenuScreen> {
     }
   }
 
+  // Loads the authenticated user's conversations from Django.
+  Future<void> _loadConversations() async {
+    try {
+      // Retrieve conversations through the API service.
+      final conversations = await ApiService.getConversations();
+
+      // Stop if this screen is no longer active.
+      if (!mounted) return;
+
+      // Update the conversation list.
+      setState(() {
+        _conversations = conversations;
+        _isLoadingConversations = false;
+        _conversationError = null;
+      });
+    } catch (e) {
+      // Stop if this screen is no longer active.
+      if (!mounted) return;
+
+      // Store the error for displaying it in the UI.
+      setState(() {
+        _isLoadingConversations = false;
+        _conversationError = e.toString();
+      });
+
+      // Print the error for debugging.
+      debugPrint('Failed to load conversations: $e');
+    }
+  }
+
+
+  // Asks the user to confirm before deleting a conversation.
+  Future<void> _confirmDeleteConversation(_Recent conversation) async {
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Delete conversation?'),
+          content: Text(
+            'Are you sure you want to delete "${conversation.title}"?',
+          ),
+          actions: [
+            // Cancel deletion and close the dialog.
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+
+            // Confirm deletion.
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text(
+                'Delete',
+                style: TextStyle(color: Colors.red),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldDelete != true) return;
+
+    await _deleteConversation(conversation.id);
+  }
+
+  // Deletes the conversation through the Django API.
+  Future<void> _deleteConversation(int conversationId) async {
+    try {
+      await ApiService.deleteConversation(conversationId);
+
+      // Remove the deleted conversation from the local list.
+      if (!mounted) return;
+
+      setState(() {
+        _conversations.removeWhere(
+          (conversation) =>
+              int.tryParse(conversation['id'].toString()) == conversationId,
+        );
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Conversation deleted successfully.'),
+        ),
+      );
+    } catch (e) {
+      // Display an error if deletion fails.
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to delete conversation: $e')),
+      );
+    }
+  }
+
+  // Returns conversations marked as pinned.
+  List<dynamic> get _pinnedConversations {
+    return _conversations
+        .where((conversation) => conversation['is_pinned'] == true)
+        .toList();
+  }
+
+  // Returns conversations that are not pinned.
+  List<dynamic> get _recentConversations {
+    return _conversations
+        .where((conversation) => conversation['is_pinned'] != true)
+        .toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -111,40 +245,56 @@ class _MenuScreenState extends State<MenuScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
                 children: [
+                  // Display pinned conversations when the pinned section is expanded.
                   if (_showPinnedChats) ...[
                     const Padding(
-                      padding: EdgeInsets.only(left: 4, bottom: 8),
+                      padding: EdgeInsets.only(bottom: 12),
                       child: Text(
                         'PINNED CHATS',
                         style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 1.2,
                           color: _muted,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.2,
                         ),
                       ),
                     ),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(14),
-                      margin: const EdgeInsets.only(bottom: 12),
-                      decoration: BoxDecoration(
-                        color: _mint,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Row(
-                        children: [
-                          Icon(Icons.push_pin_outlined, color: _green),
-                          SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              'Your pinned chats will appear here.',
-                              style: TextStyle(color: _ink, fontSize: 14),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+
+                    // Show a message when there are no pinned conversations.
+                    if (_pinnedConversations.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: Text(
+                          'No pinned chats yet.',
+                          style: TextStyle(color: _muted),
+                        ),
+                      )
+                    else
+                    // Build a tile for each pinned conversation.
+                    ..._pinnedConversations.map((conversation) {
+                      final title =
+                          conversation['title']?.toString() ?? 'New Chat';
+
+                      final messages = conversation['messages'] as List? ?? [];
+
+                      final preview = messages.isNotEmpty
+                          ? messages.last['content']?.toString() ?? ''
+                          : 'No messages yet';
+
+                      // Convert the conversation ID to an integer.
+                      final conversationId =
+                          int.parse(conversation['id'].toString());
+
+                      // Return the conversation tile.
+                      return _recentTile(
+                        _Recent(
+                          conversationId,
+                          title,
+                          preview,
+                          '',
+                        ),
+                      );
+                    }),
                   ],
                   const Padding(
                     padding: EdgeInsets.only(left: 4, bottom: 6),
@@ -159,8 +309,52 @@ class _MenuScreenState extends State<MenuScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 14),
+                  // Show loading, error, empty, or conversation states.
+                  if (_isLoadingConversations)
+                    const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(20),
+                        child: CircularProgressIndicator(color: _green),
+                      ),
+                    )
+                  else if (_conversationError != null)
+                    Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Text(
+                        'Failed to load conversations: $_conversationError',
+                        style: const TextStyle(color: Colors.red),
+                      ),
+                    )
+                    else if (_recentConversations.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: Text(
+                        'No recent conversations yet.',
+                        style: TextStyle(color: _muted),
+                      ),
+                    )
+                  else
+                    ..._recentConversations.map((conversation) {
+                      final title = conversation['title']?.toString() ?? 'New Chat';
+                      final messages = conversation['messages'] as List? ?? [];
 
+                      // Get the latest message as a preview.
+                      final preview = messages.isNotEmpty
+                          ? messages.last['content']?.toString() ?? ''
+                          : 'No messages yet';
+
+                      // Convert the conversation ID to an integer.
+                      final conversationId = int.parse(conversation['id'].toString());
+
+                      return _recentTile(
+                        _Recent(
+                          conversationId,
+                          title,
+                          preview,
+                          '',
+                        ),
+                      );
+                    }),
                   const Padding(
                     padding: EdgeInsets.only(left: 4, bottom: 8),
                     child: Text(
@@ -179,6 +373,9 @@ class _MenuScreenState extends State<MenuScreen> {
                   _navTile(Icons.insights_outlined, 'My Progress'),
                   _navTile(Icons.lightbulb_outline, 'Recommendations'),
                   _navTile(Icons.settings_outlined, 'Settings'),
+
+                  
+
                   const SizedBox(height: 8),
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
@@ -217,6 +414,21 @@ class _MenuScreenState extends State<MenuScreen> {
                       ],
                     ),
                   ),
+
+                  // Opens the About Mubasset information screen.
+                  _navTileWithAction(
+                    Icons.info_outline,
+                    'About Mubasset',
+                    () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const AboutMubassetPage(),
+                        ),
+                      );
+                    },
+                  ),
+                  
                   const SizedBox(height: 8),
                   _logoutTile(),
                 ],
@@ -360,71 +572,121 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
+  // Displays a conversation with options to open or delete it.
   Widget _recentTile(_Recent r) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const CircleAvatar(
-            radius: 22,
-            backgroundColor: _dark,
-            child: Icon(
-              Icons.smart_toy_outlined,
-              color: Colors.white,
-              size: 22,
+    return InkWell(
+      onTap: () {
+        // Open the selected conversation.
+        widget.onOpenConversation?.call(r.id);
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 20,
+          vertical: 12,
+        ),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.chat_bubble_outline,
+              color: Colors.grey,
             ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        r.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: _ink,
-                        ),
-                      ),
+            const SizedBox(width: 12),
+
+            // Display the conversation title and preview.
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    r.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      r.time,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: _muted,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  r.preview,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: _muted,
                   ),
-                ),
-              ],
+                  const SizedBox(height: 4),
+                  Text(
+                    r.preview,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Colors.grey,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+
+            // Delete the selected conversation.
+            IconButton(
+              onPressed: () => _confirmDeleteConversation(r),
+              icon: const Icon(
+                Icons.delete_outline,
+                color: Colors.red,
+                size: 22,
+              ),
+              tooltip: 'Delete conversation',
+            ),
+          ],
+        ),
       ),
     );
   }
+    Widget _navTile(IconData icon, String label) {
+      return InkWell(
+        onTap: () {},
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: const BoxDecoration(
+                  color: _mint,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  icon,
+                  color: _green,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: _ink,
+                  ),
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right,
+                color: _muted,
+                size: 22,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
-  Widget _navTile(IconData icon, String label) {
+
+    // Builds a navigation tile with a custom action.
+  Widget _navTileWithAction(
+    IconData icon,
+    String label,
+    VoidCallback onTap,
+  ) {
     return InkWell(
-      onTap: () {},
+      onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
