@@ -44,6 +44,20 @@ python manage.py runserver
 The API runs at `http://127.0.0.1:8000` by default. Create an administrator
 with `python manage.py createsuperuser` when needed.
 
+### Importing textbook PDFs
+
+Install Tesseract OCR with Arabic (`ara`) and English (`eng`) language data on
+the host, then install the Python requirements. The importer uses embedded PDF
+text when it is readable and falls back to OCR for scanned pages or broken
+font encodings. Re-index the current book folder with:
+
+```bash
+python manage.py ingest_books books --replace-directory
+```
+
+`--replace-directory` removes indexed books whose source files are no longer in
+that folder. Use it when replacing a curriculum's books.
+
 Create `backend/.env` for local configuration. At minimum, configure the AI
 provider:
 

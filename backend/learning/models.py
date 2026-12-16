@@ -5,7 +5,7 @@ from django.db import models
 class Book(models.Model):
     title = models.CharField(max_length=255)
     subject = models.CharField(max_length=100)
-    grade = models.CharField(max_length=100, default="الثالث الثانوي")
+    grade = models.CharField(max_length=100, default="الثالث المتوسط")
     language = models.CharField(max_length=20, default="ar")
     source_filename = models.CharField(max_length=255, unique=True)
     created_at = models.DateTimeField(auto_now_add=True)
