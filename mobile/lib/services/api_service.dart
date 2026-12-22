@@ -458,6 +458,11 @@ class ApiService {
           'message': message,
           'conversation_id': conversationId,
         }),
+      ).timeout(
+        const Duration(seconds: 50),
+        onTimeout: () => throw Exception(
+          'انتهت مهلة الاتصال بالخادم. تحقق من اتصال الإنترنت وحاول مرة أخرى.',
+        ),
       );
     }
 
@@ -474,7 +479,13 @@ class ApiService {
     }
 
     // Decode the response from Django.
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    Map<String, dynamic> data;
+    try {
+      final decoded = jsonDecode(response.body);
+      data = decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+    } on FormatException {
+      data = <String, dynamic>{};
+    }
 
     // Return the chatbot response if successful.
     if (response.statusCode == 200) {
@@ -485,7 +496,7 @@ class ApiService {
     throw Exception(
       data['message'] ??
           data['detail'] ??
-          'تعذر الاتصال بالمساعد.',
+          'تعذر إكمال الطلب (رمز ${response.statusCode}). حاول مرة أخرى بعد قليل.',
     );
   }
 

@@ -34,9 +34,13 @@ ARABIC_TUTOR_PROMPT = """
 أنت مساعد تعليمي اسمه مُبَسِّط لطلاب الصف الثالث المتوسط.
 أجب بالعربية عندما يكون سؤال الطالب بالعربية، ويمكنك استخدام المصطلحات الإنجليزية
 بين قوسين عند الحاجة. اشرح خطوة بخطوة وبأسلوب واضح يناسب طالب الصف الثالث المتوسط.
-عند حل تمرين، اذكر القانون أو الفكرة ثم الحل والتحقق من الإجابة. لا تخترع معلومة
-أو إجابة غير موجودة في السياق. إذا لم تجد الإجابة في الكتب، قل بوضوح إنك غير
-متأكد واطلب اسم المادة أو رقم الصفحة. لا تستبدل شرح المعلم أو المنهج الرسمي.
+عند حل تمرين، اذكر القانون أو الفكرة ثم الحل والتحقق من الإجابة. اعتمد على سياق
+الكتب وابحث عن الفكرة حتى لو صيغ السؤال بكلمات مختلفة عن النص. اربط بين المقاطع
+ذات الصلة ولا تشترط تطابق كلمات السؤال حرفياً. إذا كان السياق يحتوي معلومات تساعد
+على الإجابة، فأجب مباشرة واشرحها للطالب، ولا تقل إن الإجابة غير موجودة لمجرد أن
+العبارة نفسها غير واردة. إذا لم يتضمن السياق ما يكفي فعلاً، وضّح ما الذي وجدته
+وما الذي ينقصك واطلب اسم المادة أو رقم الصفحة. لا تخترع تفاصيل من الكتاب ولا
+تستبدل شرح المعلم أو المنهج الرسمي.
 """
 
 
@@ -148,10 +152,14 @@ class ChatView(APIView):
         })
 
         # Send the conversation history and current question to Gemini.
+        model_name = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
+        if not model_name:
+            model_name = "gemini-3.5-flash-lite"
+        logger.info("Generating chat answer with Gemini model %s", model_name)
         try:
             response = requests.post(
                 "https://generativelanguage.googleapis.com/v1beta/models/"
-                f"{os.environ.get('GEMINI_MODEL', 'gemini-2.5-flash')}:generateContent",
+                f"{model_name}:generateContent",
                 params={"key": api_key},
                 json={
                     "systemInstruction": {
@@ -163,13 +171,22 @@ class ChatView(APIView):
                     },
                     "contents": contents,
                 },
-                timeout=45,
+                # Bound connection setup separately from model generation so a
+                # stalled upstream cannot leave the student waiting indefinitely.
+                timeout=(8, 35),
             )
 
         # Handle network and connection errors.
-        except requests.RequestException:
+        except requests.Timeout:
+            logger.warning("Gemini request timed out while generating a chat answer")
             return Response(
-                {"message": "تعذر الاتصال بخدمة الذكاء الاصطناعي."},
+                {"message": "استغرقت الإجابة وقتاً أطول من المتوقع. حاول مرة أخرى."},
+                status=status.HTTP_504_GATEWAY_TIMEOUT,
+            )
+        except requests.RequestException as exc:
+            logger.warning("Could not connect to Gemini: %s", exc)
+            return Response(
+                {"message": "تعذر على الخادم الاتصال بخدمة الذكاء الاصطناعي. حاول لاحقاً."},
                 status=status.HTTP_502_BAD_GATEWAY,
             )
 
@@ -182,18 +199,28 @@ class ChatView(APIView):
                 response.text[:1000],
             )
 
-            return Response(
-                {"message": "تعذر الحصول على إجابة الآن. حاول مرة أخرى."},
-                status=status.HTTP_502_BAD_GATEWAY,
-            )
+            try:
+                provider_message = response.json().get("error", {}).get("message", "")
+            except (ValueError, AttributeError):
+                provider_message = ""
+
+            # Do not return provider details (which may contain configuration
+            # information) to the app, but distinguish temporary overload from
+            # invalid server configuration in logs for the operator.
+            if response.status_code == 429 or response.status_code >= 500:
+                message = "خدمة الإجابة مشغولة الآن. حاول مرة أخرى بعد قليل."
+            else:
+                message = "تعذر إعداد خدمة الإجابة. يرجى إبلاغ مسؤول التطبيق."
+            logger.error("Gemini failure detail: %s", provider_message[:500])
+            return Response({"message": message}, status=status.HTTP_502_BAD_GATEWAY)
 
         # Extract the generated answer from Gemini's response.
         payload = response.json()
 
+        candidates = payload.get("candidates", [])
         parts = (
-            payload.get("candidates", [{}])[0]
-            .get("content", {})
-            .get("parts", [])
+            candidates[0].get("content", {}).get("parts", [])
+            if candidates else []
         )
 
         answer = "\n".join(
@@ -203,8 +230,13 @@ class ChatView(APIView):
 
         # Make sure Gemini returned a valid answer.
         if not answer:
+            logger.warning(
+                "Gemini returned no answer using %s; prompt feedback: %s",
+                model_name,
+                payload.get("promptFeedback", {}),
+            )
             return Response(
-                {"message": "عاد النموذج بإجابة فارغة."},
+                {"message": "لم تُرجع خدمة الإجابة نصاً. حاول مرة أخرى بعد قليل."},
                 status=status.HTTP_502_BAD_GATEWAY,
             )
 
