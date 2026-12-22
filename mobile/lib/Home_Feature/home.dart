@@ -101,6 +101,26 @@ class _HomeScreenState extends State<HomeScreen> {
       final answer = data['answer']?.toString() ??
           data['response']?.toString() ??
           '';
+
+      if (!mounted) return;
+
+      if (answer.trim().isEmpty) {
+        throw Exception('عاد المساعد بإجابة فارغة. حاول مرة أخرى.');
+      }
+
+      // Display the response immediately in the current chat and stop the
+      // typing indicator. The backend has already persisted this answer.
+      setState(() {
+        _messages.add(
+          _ChatMessage(
+            text: answer,
+            isUser: false,
+            time: _currentTime(),
+          ),
+        );
+        _isLoading = false;
+      });
+      _scrollToBottom();
     }
     catch (e) {
       if (!mounted) return;

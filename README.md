@@ -63,7 +63,7 @@ provider:
 
 ```dotenv
 GEMINI_API_KEY=your-gemini-api-key
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
 The development email backend can print OTP messages in the Django terminal.
