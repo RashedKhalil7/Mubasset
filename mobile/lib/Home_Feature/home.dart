@@ -53,96 +53,94 @@ class _HomeScreenState extends State<HomeScreen> {
   // SEND MESSAGE
   // =====================================================
 
-  Future<void> _sendMessage() async {
-    final text = _messageController.text.trim();
+// Sends a message and handles both successful responses and connection errors.
+Future<void> _sendMessage() async {
+  final text = _messageController.text.trim();
 
-    // Don't send an empty message.
-    if (text.isEmpty || _isLoading) {
-      return;
-    }
-
-    // Add user's message to the UI.
-    setState(() {
-      _messages.add(
-        _ChatMessage(text: text, isUser: true, time: _currentTime()),
-      );
-
-      _isLoading = true;
-    });
-
-    // Clear the input field.
-    _messageController.clear();
-
-    // Scroll down so the new message is visible.
-    _scrollToBottom();
-
-    try {
-  // Create a conversation when sending the first message.
-  if (_conversationId == null) {
-    final conversation = await ApiService.createConversation();
-
-    _conversationId = int.tryParse(
-      conversation['id'].toString(),
-    );
-
-    if (_conversationId == null) {
-      throw Exception('Failed to create conversation ID.');
-    }
+  // Don't send an empty message or duplicate requests.
+  if (text.isEmpty || _isLoading) {
+    return;
   }
 
-  // Send the message using the current conversation ID.
-    // Send the message and receive the assistant's response.
-      final data = await ApiService.chat(
-        message: text,
-        conversationId: _conversationId!,
+  // Add the user's message and activate the loading state.
+  setState(() {
+    _messages.add(
+      _ChatMessage(text: text, isUser: true, time: _currentTime()),
+    );
+
+    _isLoading = true;
+  });
+
+  // Clear the input field.
+  _messageController.clear();
+
+  // Scroll down to display the new message.
+  _scrollToBottom();
+
+  try {
+    // Create a conversation when sending the first message.
+    if (_conversationId == null) {
+      final conversation = await ApiService.createConversation();
+
+      _conversationId = int.tryParse(
+        conversation['id'].toString(),
       );
+
+      if (_conversationId == null) {
+        throw ApiException('تعذر إنشاء المحادثة. حاول مرة أخرى.');
+      }
+    }
+
+    // Send the message to the chatbot.
+    final data = await ApiService.chat(
+      message: text,
+      conversationId: _conversationId!,
+    );
 
       // Extract the assistant's answer.
       final answer = data['answer']?.toString() ??
           data['response']?.toString() ??
           '';
-
-      if (!mounted) return;
-
-      if (answer.trim().isEmpty) {
-        throw Exception('عاد المساعد بإجابة فارغة. حاول مرة أخرى.');
-      }
-
-      // Display the response immediately in the current chat and stop the
-      // typing indicator. The backend has already persisted this answer.
-      setState(() {
-        _messages.add(
-          _ChatMessage(
-            text: answer,
-            isUser: false,
-            time: _currentTime(),
-          ),
-        );
-        _isLoading = false;
-      });
-      _scrollToBottom();
     }
     catch (e) {
       if (!mounted) return;
 
-      setState(() {
-        _isLoading = false;
-        _messages.add(
-          _ChatMessage(
-            text:
-                'تعذر الاتصال بالمساعد الآن.\n\n'
-                '${_readableError(e)}',
-            isUser: false,
-            time: _currentTime(),
-          ),
-        );
-      });
+    setState(() {
+      _isLoading = false;
 
-      debugPrint('Chatbot error: $e');
+      _messages.add(
+        _ChatMessage(
+          text: e.message,
+          isUser: false,
+          time: _currentTime(),
+        ),
+      );
+    });
 
-      _scrollToBottom();
-    }
+    _scrollToBottom();
+
+    debugPrint('Chatbot request failed: ${e.message}');
+  } catch (e) {
+    // Handle unexpected errors without exposing them to the student.
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = false;
+
+      _messages.add(
+        _ChatMessage(
+          text: 'حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.',
+          isUser: false,
+          time: _currentTime(),
+        ),
+      );
+    });
+
+    _scrollToBottom();
+
+    debugPrint('Unexpected chatbot error: $e');
   }
+}
 
 
     // Loads an existing conversation and displays its messages.

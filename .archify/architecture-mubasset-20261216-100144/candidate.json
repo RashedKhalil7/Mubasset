@@ -1,0 +1,210 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Mubasset Application Architecture",
+    "output": ".archify/architecture-mubasset-20261216-100144/mubasset-architecture.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/RashedKhalil7/Mubasset.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "b45e207cb6cef857e6c53d0d0b4e792c8f22743b"
+    }
+  },
+  "components": [
+    {
+      "id": "flutter",
+      "type": "frontend",
+      "label": "Flutter Client",
+      "sublabel": "Material 3 mobile app",
+      "pos": [40, 280],
+      "size": [150, 66],
+      "sources": [
+        { "path": "mobile/lib/main.dart", "line": 1, "end_line": 25, "label": "App entry point" },
+        { "path": "mobile/lib/services/api_service.dart", "line": 1, "end_line": 34, "label": "API configuration" },
+        { "path": "mobile/pubspec.yaml", "line": 20, "end_line": 39, "label": "Client dependencies" }
+      ]
+    },
+    {
+      "id": "screens",
+      "type": "frontend",
+      "label": "Flutter Features",
+      "sublabel": "Onboarding, auth, chat, menu",
+      "pos": [40, 100],
+      "size": [150, 66],
+      "sources": [
+        { "path": "mobile/lib/screens/splash_screen.dart", "line": 1, "end_line": 61, "label": "Session restore" },
+        { "path": "mobile/lib/Home_Feature/home.dart", "line": 82, "end_line": 155, "label": "Conversation and chat" },
+        { "path": "mobile/lib/screens/menu_screen.dart", "line": 121, "end_line": 195, "label": "Conversation operations" }
+      ]
+    },
+    {
+      "id": "django",
+      "type": "backend",
+      "label": "Django REST API",
+      "sublabel": "DRF + SimpleJWT",
+      "pos": [330, 280],
+      "size": [160, 66],
+      "sources": [
+        { "path": "backend/config/urls.py", "line": 1, "end_line": 12, "label": "Top-level routes" },
+        { "path": "backend/config/settings.py", "line": 112, "end_line": 145, "label": "Database and app setup" },
+        { "path": "backend/config/settings.py", "line": 198, "end_line": 224, "label": "DRF and JWT setup" }
+      ]
+    },
+    {
+      "id": "auth",
+      "type": "security",
+      "label": "Accounts",
+      "sublabel": "Identifier, OTP, JWT",
+      "pos": [600, 100],
+      "size": [150, 66],
+      "sources": [
+        { "path": "backend/accounts/urls.py", "line": 1, "end_line": 15, "label": "Auth endpoints" },
+        { "path": "backend/accounts/views.py", "line": 20, "end_line": 218, "label": "Auth flows" },
+        { "path": "backend/accounts/models.py", "line": 48, "end_line": 134, "label": "User and OTP models" }
+      ]
+    },
+    {
+      "id": "learning",
+      "type": "backend",
+      "label": "Learning API",
+      "sublabel": "Chat and conversations",
+      "pos": [600, 280],
+      "size": [150, 66],
+      "sources": [
+        { "path": "backend/learning/urls.py", "line": 1, "end_line": 28, "label": "Learning routes" },
+        { "path": "backend/learning/views.py", "line": 82, "end_line": 238, "label": "Chat orchestration" },
+        { "path": "backend/learning/views.py", "line": 257, "end_line": 278, "label": "Conversation CRUD" }
+      ]
+    },
+    {
+      "id": "rag",
+      "type": "backend",
+      "label": "RAG Retriever",
+      "sublabel": "Arabic normalize + scored chunks",
+      "pos": [600, 460],
+      "size": [150, 66],
+      "sources": [
+        { "path": "backend/learning/services.py", "line": 1, "end_line": 34, "label": "Chunk retrieval" },
+        { "path": "backend/learning/management/commands/ingest_books.py", "line": 18, "end_line": 53, "label": "PDF ingestion" }
+      ]
+    },
+    {
+      "id": "database",
+      "type": "database",
+      "label": "Django Database",
+      "sublabel": "SQLite local / MySQL optional",
+      "pos": [330, 460],
+      "size": [160, 66],
+      "sources": [
+        { "path": "backend/config/settings.py", "line": 112, "end_line": 145, "label": "Database configuration" },
+        { "path": "backend/accounts/models.py", "line": 48, "end_line": 134, "label": "Identity and OTP entities" },
+        { "path": "backend/learning/models.py", "line": 1, "end_line": 67, "label": "Learning entities" }
+      ]
+    },
+    {
+      "id": "gemini",
+      "type": "cloud",
+      "label": "Gemini API",
+      "sublabel": "Text generation",
+      "pos": [850, 280],
+      "size": [150, 66],
+      "sources": [
+        { "path": "backend/learning/views.py", "line": 61, "end_line": 80, "label": "Tutor prompt and key" },
+        { "path": "backend/learning/views.py", "line": 130, "end_line": 238, "label": "Gemini request and response" }
+      ]
+    },
+    {
+      "id": "delivery",
+      "type": "external",
+      "label": "Email / SMS",
+      "sublabel": "SMTP or console / SMS log",
+      "pos": [850, 100],
+      "size": [150, 66],
+      "sources": [
+        { "path": "backend/accounts/utils.py", "line": 70, "end_line": 110, "label": "OTP delivery" },
+        { "path": "backend/config/settings.py", "line": 220, "end_line": 235, "label": "Email and OTP settings" }
+      ]
+    },
+    {
+      "id": "curriculum",
+      "type": "database",
+      "label": "Curriculum PDFs",
+      "sublabel": "Imported textbook content",
+      "pos": [900, 460],
+      "size": [150, 66],
+      "sources": [
+        { "path": "backend/learning/management/commands/ingest_books.py", "line": 18, "end_line": 53, "label": "PDF page chunking" },
+        { "path": "backend/learning/models.py", "line": 4, "end_line": 28, "label": "Book and chunk models" }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Flutter Application",
+      "wraps": ["screens", "flutter"]
+    },
+    {
+      "kind": "region",
+      "label": "Django Backend",
+      "wraps": ["django", "auth", "learning", "rag", "database"]
+    }
+  ],
+  "connections": [
+    { "id": "ui-api", "from": "flutter", "to": "django", "label": "HTTP JSON / multipart", "variant": "emphasis" },
+    { "id": "features-api", "from": "screens", "to": "flutter", "label": "ApiService calls", "variant": "default" },
+    { "id": "django-auth", "from": "django", "to": "auth", "label": "/api/auth/*", "variant": "security" },
+    { "id": "django-learning", "from": "django", "to": "learning", "label": "/api/learning/*", "variant": "emphasis" },
+    { "id": "learning-rag", "from": "learning", "to": "rag", "label": "retrieve relevant chunks", "variant": "default", "fromSide": "bottom", "toSide": "top" },
+    { "id": "auth-db", "from": "auth", "to": "database", "label": "users / OTP / JWT blacklist", "variant": "security", "fromSide": "bottom", "toSide": "right" },
+    { "id": "learning-db", "from": "learning", "to": "database", "label": "conversations / messages", "variant": "default", "fromSide": "left", "toSide": "right" },
+    { "id": "rag-db", "from": "rag", "to": "database", "label": "search BookChunk", "variant": "default", "fromSide": "left", "toSide": "bottom" },
+    { "id": "rag-curriculum", "from": "rag", "to": "curriculum", "label": "PDF-derived chunk text", "variant": "dashed", "fromSide": "right", "toSide": "left" },
+    { "id": "learning-gemini", "from": "learning", "to": "gemini", "label": "context + history + question", "variant": "emphasis" },
+    { "id": "auth-delivery", "from": "auth", "to": "delivery", "label": "send OTP", "variant": "security" }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Flutter structure",
+      "items": [
+        "MaterialApp entry in main.dart",
+        "Splash -> onboarding or restored home",
+        "Feature folders for login, registration, home",
+        "ApiService owns HTTP and secure token storage"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "REST API",
+      "items": [
+        "Auth: check identifier, send/verify OTP",
+        "Auth: register, login, logout, refresh, me",
+        "Learning: chat; list/create conversations",
+        "Learning: retrieve/update/delete one conversation"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Authentication",
+      "items": [
+        "OTP login/register; 4-digit, 5-minute expiry",
+        "Registration uses a signed 30-minute token",
+        "SimpleJWT bearer access and refresh tokens",
+        "Refresh-token blacklist supports logout"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Conversation and RAG",
+      "items": [
+        "Conversation is owned by one User",
+        "ChatMessage belongs to conversation and user",
+        "Chat sends 10 recent messages plus retrieved context",
+        "Retrieved BookChunk sources are returned to Flutter"
+      ]
+    }
+  ]
+}

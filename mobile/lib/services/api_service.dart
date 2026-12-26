@@ -1,7 +1,20 @@
 import 'dart:convert';
+import 'dart:async';
+import 'dart:io';
 
 import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+
+// Represents user-friendly API errors without exposing technical details.
+class ApiException implements Exception {
+  final String message;
+
+  ApiException(this.message);
+
+  @override
+  String toString() => message;
+}
 
 class ApiService {
   // Override for a device or emulator with:
@@ -437,33 +450,31 @@ class ApiService {
   // LEARNING CHAT
   // --------------------------------------------------
 
-  // Sends a message to the chatbot inside a specific conversation.
-  static Future<Map<String, dynamic>> chat({
-    required String message,
-    required int conversationId,
-  }) async {
+ // Sends a message to the chatbot inside a specific conversation.
+static Future<Map<String, dynamic>> chat({
+  required String message,
+  required int conversationId,
+}) async {
+  try {
     // Get the stored access token.
     var token = await getAccessToken();
 
-    // Send the chat request to Django.
+    // Send the chat request to Django with a timeout.
     Future<http.Response> send(String? accessToken) async {
-      return await http.post(
-        Uri.parse('$baseUrl/api/learning/chat/'),
-        headers: {
-          'Content-Type': 'application/json',
-          if (accessToken != null && accessToken.isNotEmpty)
-            'Authorization': 'Bearer $accessToken',
-        },
-        body: jsonEncode({
-          'message': message,
-          'conversation_id': conversationId,
-        }),
-      ).timeout(
-        const Duration(seconds: 50),
-        onTimeout: () => throw Exception(
-          'انتهت مهلة الاتصال بالخادم. تحقق من اتصال الإنترنت وحاول مرة أخرى.',
-        ),
-      );
+      return await http
+          .post(
+            Uri.parse('$baseUrl/api/learning/chat/'),
+            headers: {
+              'Content-Type': 'application/json',
+              if (accessToken != null && accessToken.isNotEmpty)
+                'Authorization': 'Bearer $accessToken',
+            },
+            body: jsonEncode({
+              'message': message,
+              'conversation_id': conversationId,
+            }),
+          )
+          .timeout(const Duration(seconds: 30));
     }
 
     // Send the initial request.
@@ -478,13 +489,19 @@ class ApiService {
       response = await send(token);
     }
 
-    // Decode the response from Django.
-    Map<String, dynamic> data;
+    // Decode the response safely.
+    Map<String, dynamic> data = {};
+
     try {
       final decoded = jsonDecode(response.body);
-      data = decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+
+      if (decoded is Map<String, dynamic>) {
+        data = decoded;
+      }
     } on FormatException {
-      data = <String, dynamic>{};
+      throw ApiException(
+        'حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.',
+      );
     }
 
     // Return the chatbot response if successful.
@@ -492,14 +509,43 @@ class ApiService {
       return data;
     }
 
-    // Throw an exception if the request failed.
-    throw Exception(
+    // Handle authentication errors.
+    if (response.statusCode == 401) {
+      throw ApiException(
+        'انتهت صلاحية جلسة الدخول. يرجى تسجيل الدخول مرة أخرى.',
+      );
+    }
+
+    // Handle server errors.
+    if (response.statusCode >= 500) {
+      throw ApiException(
+        'نواجه مشكلة في الخادم حالياً. يرجى المحاولة لاحقاً.',
+      );
+    }
+
+    // Handle other HTTP errors.
+    throw ApiException(
       data['message'] ??
           data['detail'] ??
-          'تعذر إكمال الطلب (رمز ${response.statusCode}). حاول مرة أخرى بعد قليل.',
+          'تعذر إرسال رسالتك. يرجى المحاولة مرة أخرى.',
+    );
+  } on SocketException {
+    // Handle cases where the server is unavailable.
+    throw ApiException(
+      'عذراً، لا يمكن الاتصال بالخادم حالياً. يرجى المحاولة لاحقاً.',
+    );
+  } on TimeoutException {
+    // Handle requests that take too long.
+    throw ApiException(
+      'استغرق الاتصال وقتاً طويلاً. يرجى المحاولة مرة أخرى.',
+    );
+  } on http.ClientException {
+    // Handle HTTP connection failures.
+    throw ApiException(
+      'حدثت مشكلة في الاتصال. تحقق من اتصالك بالإنترنت وحاول مجدداً.',
     );
   }
-
+}
   // --------------------------------------------------
   // SAVE TOKENS
   // --------------------------------------------------

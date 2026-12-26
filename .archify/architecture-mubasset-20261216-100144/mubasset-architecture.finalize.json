@@ -1,0 +1,433 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "skipped",
+  "type": "architecture",
+  "quality": "showcase",
+  "startedAt": "2026-12-16T08:08:17.731Z",
+  "specification": {
+    "path": "/home/rashed/MyProjects/Dart/mubasset/.archify/architecture-mubasset-20261216-100144/candidate.json",
+    "sha256": "266e10e8f5cb660a257e38e55549d1dbe7c687a4531031cf3e9fbf71d941a89c",
+    "bytes": 8579
+  },
+  "artifact": {
+    "path": "/home/rashed/MyProjects/Dart/mubasset/.archify/architecture-mubasset-20261216-100144/mubasset-architecture.html",
+    "sha256": "8662a0f4cf0b98993b47471d0eabd0e6533fb2e80153e9b3955c09a68b03e91f",
+    "bytes": 858728
+  },
+  "stages": {
+    "validate": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": null,
+      "execution": "embedded-in-deliver",
+      "command": [
+        "/home/rashed/.nvm/versions/node/v22.23.4/bin/node",
+        "/home/rashed/.agents/skills/archify/bin/archify.mjs",
+        "deliver",
+        "architecture",
+        "/home/rashed/MyProjects/Dart/mubasset/.archify/architecture-mubasset-20261216-100144/candidate.json",
+        "/home/rashed/MyProjects/Dart/mubasset/.archify/architecture-mubasset-20261216-100144/mubasset-architecture.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "/home/rashed/MyProjects/Dart/mubasset",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "validate",
+        "specification": {
+          "sha256": "266e10e8f5cb660a257e38e55549d1dbe7c687a4531031cf3e9fbf71d941a89c",
+          "bytes": 8579
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        }
+      }
+    },
+    "deliver": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 3809,
+      "command": [
+        "/home/rashed/.nvm/versions/node/v22.23.4/bin/node",
+        "/home/rashed/.agents/skills/archify/bin/archify.mjs",
+        "deliver",
+        "architecture",
+        "/home/rashed/MyProjects/Dart/mubasset/.archify/architecture-mubasset-20261216-100144/candidate.json",
+        "/home/rashed/MyProjects/Dart/mubasset/.archify/architecture-mubasset-20261216-100144/mubasset-architecture.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "/home/rashed/MyProjects/Dart/mubasset",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "receiptId": "b45bf79d-06d0-47ce-badb-253801a9765a",
+        "ok": true,
+        "command": "deliver",
+        "type": "architecture",
+        "input": "/home/rashed/MyProjects/Dart/mubasset/.archify/architecture-mubasset-20261216-100144/candidate.json",
+        "output": "/home/rashed/MyProjects/Dart/mubasset/.archify/architecture-mubasset-20261216-100144/mubasset-architecture.html",
+        "specification": {
+          "sha256": "266e10e8f5cb660a257e38e55549d1dbe7c687a4531031cf3e9fbf71d941a89c",
+          "bytes": 8579
+        },
+        "artifact": {
+          "sha256": "8662a0f4cf0b98993b47471d0eabd0e6533fb2e80153e9b3955c09a68b03e91f",
+          "bytes": 858728
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        },
+        "evidence": {
+          "verified": true,
+          "repository": "https://github.com/RashedKhalil7/Mubasset",
+          "revision": "b45e207cb6cef857e6c53d0d0b4e792c8f22743b",
+          "references": 26
+        },
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      }
+    },
+    "check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 1160,
+      "command": [
+        "/home/rashed/.nvm/versions/node/v22.23.4/bin/node",
+        "/home/rashed/.agents/skills/archify/bin/archify.mjs",
+        "check",
+        "/home/rashed/MyProjects/Dart/mubasset/.archify/architecture-mubasset-20261216-100144/mubasset-architecture.html",
+        "--require-provenance"
+      ],
+      "receipt": {
+        "ok": true,
+        "file": "/home/rashed/MyProjects/Dart/mubasset/.archify/architecture-mubasset-20261216-100144/mubasset-architecture.html",
+        "artifact": {
+          "sha256": "8662a0f4cf0b98993b47471d0eabd0e6533fb2e80153e9b3955c09a68b03e91f",
+          "bytes": 858728
+        },
+        "checks": [
+          {
+            "name": "single_svg",
+            "ok": true,
+            "details": [
+              "found 1 <svg> block(s)"
+            ]
+          },
+          {
+            "name": "finite_svg",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "orthogonal_arrows",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "label_route_clearance",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_crossings",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_corridors",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "container_border_runs",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "route_rhythm",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "legend_clearance",
+            "ok": true,
+            "details": []
+          }
+        ],
+        "composition": {
+          "schemaVersion": 1,
+          "profile": "showcase",
+          "status": "pass",
+          "summary": {
+            "errors": 0,
+            "warnings": 0
+          },
+          "metrics": {
+            "properCrossings": 0,
+            "resolvedCrossovers": 1,
+            "ambiguousCorridors": 0,
+            "arrowheadCollisions": 0,
+            "containerBorderRuns": 0,
+            "labelRouteClearanceIssues": 0,
+            "labelCanvasOverflowIssues": 0,
+            "minLabelRouteClearance": 6,
+            "desktopReadabilityIssues": 0,
+            "viewportHeightIssues": 0,
+            "minProjectedNodeTextPx": 7.3,
+            "maxBends": 3,
+            "routesOverSuggestedBends": 2,
+            "maxStretch": 1.215,
+            "routesOverSuggestedStretch": 0,
+            "minSegmentPx": 16.1,
+            "minInteriorSegmentPx": 16.1,
+            "shortSegmentCount": 0,
+            "shortEndpointSegmentCount": 0,
+            "shortInteriorSegmentCount": 0,
+            "microSegmentCount": 0
+          },
+          "suggestedLimits": {
+            "bendsPerRelationship": 2,
+            "stretch": 1.35,
+            "segmentPx": 16,
+            "microSegmentPx": 8
+          },
+          "routeReview": {
+            "crossings": [
+              {
+                "left": {
+                  "id": "django-learning",
+                  "from": "django",
+                  "to": "learning",
+                  "label": "/api/learning/*",
+                  "collectionIndex": 3,
+                  "artifactIndex": 4
+                },
+                "right": {
+                  "id": "auth-db",
+                  "from": "auth",
+                  "to": "database",
+                  "label": "users / OTP / JWT blacklist",
+                  "collectionIndex": 5,
+                  "artifactIndex": 6
+                },
+                "point": [
+                  568,
+                  304.9499999999999
+                ]
+              }
+            ],
+            "detours": [
+              {
+                "relationship": {
+                  "id": "auth-db",
+                  "from": "auth",
+                  "to": "database",
+                  "label": "users / OTP / JWT blacklist",
+                  "collectionIndex": 5,
+                  "artifactIndex": 6
+                },
+                "bends": 3,
+                "stretch": 1
+              },
+              {
+                "relationship": {
+                  "id": "rag-db",
+                  "from": "rag",
+                  "to": "database",
+                  "label": "search BookChunk",
+                  "collectionIndex": 7,
+                  "artifactIndex": 8
+                },
+                "bends": 3,
+                "stretch": 1.215
+              }
+            ]
+          },
+          "leadingSpace": {
+            "measured": true,
+            "emptyTopPx": 70,
+            "emptyTopRatio": 0.113,
+            "occupiedTop": 70,
+            "viewBoxTop": 0,
+            "canvasHeight": 618,
+            "typicalNodeHeight": 66,
+            "reviewSuggested": false
+          },
+          "desktopReadability": {
+            "budgetBasis": "recognized-declared-wide",
+            "readerContract": "declared-wide-v1",
+            "availableDiagramWidth": 1090,
+            "actualBudgetPx": 1090,
+            "actualReaderWidth": 1120,
+            "desiredReaderWidth": 1120,
+            "viewportCap": 1376,
+            "limit": "source-size",
+            "requestedTargetPx": 7.5,
+            "requestedTargetMet": false,
+            "hardFloorPx": 6,
+            "hardFloorMet": true,
+            "minimumOwner": {
+              "kind": "node",
+              "id": "rag"
+            },
+            "minimumSourceTextPx": 7.3,
+            "minimumProjectedTextPx": 7.3,
+            "semanticTextCount": 33
+          },
+          "issues": []
+        },
+        "provenance": "current",
+        "deliveryReceiptId": "b45bf79d-06d0-47ce-badb-253801a9765a"
+      }
+    },
+    "browser-check": {
+      "status": "skipped",
+      "exitCode": 2,
+      "durationMs": 283,
+      "command": [
+        "/home/rashed/.nvm/versions/node/v22.23.4/bin/node",
+        "/home/rashed/.agents/skills/archify/bin/archify.mjs",
+        "browser-check",
+        "/home/rashed/MyProjects/Dart/mubasset/.archify/architecture-mubasset-20261216-100144/mubasset-architecture.html",
+        "--json",
+        "--require-provenance"
+      ],
+      "execution": "in-process",
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": false,
+        "command": "browser-check",
+        "evidenceKind": "automated-browser",
+        "status": "skipped",
+        "visualReview": "not-requested",
+        "provenance": "current",
+        "deliveryReceiptId": "b45bf79d-06d0-47ce-badb-253801a9765a",
+        "artifact": {
+          "path": "/home/rashed/MyProjects/Dart/mubasset/.archify/architecture-mubasset-20261216-100144/mubasset-architecture.html",
+          "sha256": "8662a0f4cf0b98993b47471d0eabd0e6533fb2e80153e9b3955c09a68b03e91f",
+          "bytes": 858728
+        },
+        "state": {
+          "detail": "read",
+          "motion": "still"
+        },
+        "chrome": {
+          "status": "unavailable",
+          "executable": null
+        },
+        "diagnostics": [
+          {
+            "code": "viewer/chrome-unavailable",
+            "severity": "warning",
+            "message": "No supported browser found. Install Chrome/Chromium (or Microsoft Edge), or set ARCHIFY_CHROME to its executable path.",
+            "subject": {
+              "artifact": "/home/rashed/MyProjects/Dart/mubasset/.archify/architecture-mubasset-20261216-100144/mubasset-architecture.html"
+            },
+            "evidence": {
+              "executable": null
+            },
+            "supportedFixes": [
+              "set ARCHIFY_CHROME to a Chrome/Chromium executable (or Microsoft Edge) and rerun browser-check"
+            ]
+          }
+        ],
+        "containment": {
+          "status": "skipped",
+          "policy": "fit-or-reader-declared-readable-vertical-scroll",
+          "viewports": []
+        },
+        "themeStates": {
+          "status": "skipped",
+          "viewports": []
+        },
+        "readability": {
+          "status": "skipped",
+          "minimumProjectedNodeTextPx": 6,
+          "viewports": []
+        },
+        "viewerChrome": {
+          "status": "skipped",
+          "viewports": []
+        },
+        "captures": {
+          "status": "not-requested",
+          "screenshots": [],
+          "contactSheet": null
+        },
+        "sidecars": {
+          "receipt": "mubasset-architecture.browser-check.json",
+          "files": []
+        },
+        "error": "No supported browser found. Install Chrome/Chromium (or Microsoft Edge), or set ARCHIFY_CHROME to its executable path."
+      }
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [
+    {
+      "code": "viewer/chrome-unavailable",
+      "severity": "warning",
+      "message": "No supported browser found. Install Chrome/Chromium (or Microsoft Edge), or set ARCHIFY_CHROME to its executable path.",
+      "subject": {
+        "artifact": "/home/rashed/MyProjects/Dart/mubasset/.archify/architecture-mubasset-20261216-100144/mubasset-architecture.html"
+      },
+      "evidence": {
+        "executable": null
+      },
+      "supportedFixes": [
+        "set ARCHIFY_CHROME to a Chrome/Chromium executable (or Microsoft Edge) and rerun browser-check"
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "/home/rashed/MyProjects/Dart/mubasset/.archify/architecture-mubasset-20261216-100144/mubasset-architecture.finalize.json",
+    "summaryReceipt": "/home/rashed/MyProjects/Dart/mubasset/.archify/architecture-mubasset-20261216-100144/mubasset-architecture.finalize-summary.json",
+    "browserCheckReceipt": "/home/rashed/MyProjects/Dart/mubasset/.archify/architecture-mubasset-20261216-100144/mubasset-architecture.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "failedStage": "browser-check",
+  "finishedAt": "2026-12-16T08:08:24.320Z",
+  "durationMs": 6589,
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.3.5",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.5",
+    "severity": "normal",
+    "summary": "Fixes the macOS Chrome disk leak in visual-check, speeds up Architecture routing ~28%, adds Thai locale, and ships Light-DOM Explainer and layout updates.",
+    "checkedAt": "2026-12-16T08:07:35.697Z",
+    "source": "cache",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.2.0 → 3.3.5. A previous check at 2026-12-16T08:07:35.697Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.5. Would you like me to update Archify?",
+    "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
+  }
+}
