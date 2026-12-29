@@ -97,13 +97,33 @@ Future<void> _sendMessage() async {
       conversationId: _conversationId!,
     );
 
-      // Extract the assistant's answer.
-      final answer = data['answer']?.toString() ??
-          data['response']?.toString() ??
-          '';
-    }
-    catch (e) {
-      if (!mounted) return;
+    // Extract the assistant's answer.
+    final answer = data['answer']?.toString() ??
+        data['response']?.toString() ??
+        '';
+
+    // Display the assistant's response.
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = false;
+
+      _messages.add(
+        _ChatMessage(
+          text: answer.isNotEmpty
+              ? answer
+              : 'لم أتمكن من الحصول على إجابة. حاول مرة أخرى.',
+          isUser: false,
+          time: _currentTime(),
+        ),
+      );
+    });
+
+    // Scroll down to display the assistant's response.
+    _scrollToBottom();
+  } on ApiException catch (e) {
+    // Display a friendly error message without technical details.
+    if (!mounted) return;
 
     setState(() {
       _isLoading = false;
@@ -196,7 +216,7 @@ Future<void> _sendMessage() async {
       debugPrint('Failed to load conversation: $e');
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not load conversation: $e')),
+        SnackBar(content: Text(_readableError(e))),
       );
     }
   }
@@ -315,7 +335,7 @@ Future<void> _sendMessage() async {
             onPressed: () async {
 
 
-              CustomNavigation.slideFromRight(
+              final updatedPinStatus = await CustomNavigation.slideFromRight<bool>(
                 context,
                 OptionsScreen(
                   messages: _messages
@@ -331,25 +351,6 @@ Future<void> _sendMessage() async {
                       // Identifies the active conversation and its pin status.
                       conversationId: _conversationId ?? 0,
                       isPinned: _isPinned,
-                ),
-              );
-              // Opens options for the current conversation.
-              final updatedPinStatus = await Navigator.push<bool>(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => OptionsScreen(
-                    messages: _messages
-                        .map(
-                          (message) => ChatExportMessage(
-                            text: message.text,
-                            isUser: message.isUser,
-                            time: message.time,
-                          ),
-                        )
-                        .toList(growable: false),
-                    conversationId: _conversationId ?? 0,
-                    isPinned: _isPinned,
-                  ),
                 ),
               );
 

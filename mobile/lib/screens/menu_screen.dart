@@ -136,7 +136,9 @@ class _MenuScreenState extends State<MenuScreen> {
       // Store the error for displaying it in the UI.
       setState(() {
         _isLoadingConversations = false;
-        _conversationError = e.toString();
+        _conversationError = e is ApiException
+            ? e.message
+            : 'تعذر تحميل المحادثات الأخيرة. يرجى المحاولة مرة أخرى.';
       });
 
       // Print the error for debugging.
@@ -205,7 +207,13 @@ class _MenuScreenState extends State<MenuScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to delete conversation: $e')),
+        SnackBar(
+          content: Text(
+            e is ApiException
+                ? e.message
+                : 'تعذر حذف المحادثة. يرجى المحاولة مرة أخرى.',
+          ),
+        ),
       );
     }
   }
@@ -321,7 +329,7 @@ class _MenuScreenState extends State<MenuScreen> {
                     Padding(
                       padding: const EdgeInsets.all(12),
                       child: Text(
-                        'Failed to load conversations: $_conversationError',
+                        _conversationError!,
                         style: const TextStyle(color: Colors.red),
                       ),
                     )
