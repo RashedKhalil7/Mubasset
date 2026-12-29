@@ -1,9 +1,39 @@
 import 'dart:convert';
+import 'dart:async';
+import 'dart:io';
 
 import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+
+// Represents user-friendly API errors.
+class ApiException implements Exception {
+  final String message;
+
+  ApiException(this.message);
+
+  @override
+  String toString() => message;
+}
+
 class ApiService {
+  static const String _serverUnavailableMessage =
+      'تعذر الاتصال بالخادم. تحقق من تشغيله واتصالك بالإنترنت ثم حاول مرة أخرى.';
+
+  static Future<T> _withNetworkErrorHandling<T>(
+    Future<T> Function() request,
+  ) async {
+    try {
+      return await request();
+    } on SocketException {
+      throw ApiException(_serverUnavailableMessage);
+    } on TimeoutException {
+      throw ApiException('استغرق الاتصال وقتاً طويلاً. يرجى المحاولة مرة أخرى.');
+    } on http.ClientException {
+      throw ApiException(_serverUnavailableMessage);
+    }
+  }
+
   // Override for a device or emulator with:
   // flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000
   static const String baseUrl = String.fromEnvironment(
@@ -20,10 +50,12 @@ class ApiService {
   // --------------------------------------------------
 
   static Future<Map<String, dynamic>> checkIdentifier(String identifier) async {
-    final response = await http.post(
-      Uri.parse('$baseUrl/api/auth/check-identifier/'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'identifier': identifier}),
+    final response = await _withNetworkErrorHandling(
+      () => http.post(
+        Uri.parse('$baseUrl/api/auth/check-identifier/'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'identifier': identifier}),
+      ),
     );
 
     final data = jsonDecode(response.body);
@@ -43,10 +75,12 @@ class ApiService {
     required String identifier,
     required String purpose,
   }) async {
-    final response = await http.post(
-      Uri.parse('$baseUrl/api/auth/send-otp/'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'identifier': identifier, 'purpose': purpose}),
+    final response = await _withNetworkErrorHandling(
+      () => http.post(
+        Uri.parse('$baseUrl/api/auth/send-otp/'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'identifier': identifier, 'purpose': purpose}),
+      ),
     );
 
     final data = jsonDecode(response.body);
@@ -69,14 +103,16 @@ class ApiService {
     required String otp,
     required String purpose,
   }) async {
-    final response = await http.post(
-      Uri.parse('$baseUrl/api/auth/verify-otp/'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'identifier': identifier,
-        'otp': otp,
-        'purpose': purpose,
-      }),
+    final response = await _withNetworkErrorHandling(
+      () => http.post(
+        Uri.parse('$baseUrl/api/auth/verify-otp/'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'identifier': identifier,
+          'otp': otp,
+          'purpose': purpose,
+        }),
+      ),
     );
 
     final data = jsonDecode(response.body);
@@ -117,10 +153,12 @@ class ApiService {
     required String identifier,
     required String password,
   }) async {
-    final response = await http.post(
-      Uri.parse('$baseUrl/api/auth/login/'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'identifier': identifier, 'password': password}),
+    final response = await _withNetworkErrorHandling(
+      () => http.post(
+        Uri.parse('$baseUrl/api/auth/login/'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'identifier': identifier, 'password': password}),
+      ),
     );
 
     final data = jsonDecode(response.body);
@@ -184,7 +222,7 @@ class ApiService {
       );
     }
 
-    final streamedResponse = await request.send();
+    final streamedResponse = await _withNetworkErrorHandling(request.send);
 
     final response = await http.Response.fromStream(streamedResponse);
 
@@ -208,16 +246,18 @@ class ApiService {
 
     // Send a request to create a new conversation.
     Future<http.Response> send(String? accessToken) async {
-      return await http.post(
-        Uri.parse('$baseUrl/api/learning/conversations/'),
-        headers: {
-          'Content-Type': 'application/json',
-          if (accessToken != null && accessToken.isNotEmpty)
-            'Authorization': 'Bearer $accessToken',
-        },
-        body: jsonEncode({
-          'title': title,
-        }),
+      return _withNetworkErrorHandling(
+        () => http.post(
+          Uri.parse('$baseUrl/api/learning/conversations/'),
+          headers: {
+            'Content-Type': 'application/json',
+            if (accessToken != null && accessToken.isNotEmpty)
+              'Authorization': 'Bearer $accessToken',
+          },
+          body: jsonEncode({
+            'title': title,
+          }),
+        ),
       );
     }
 
@@ -257,13 +297,15 @@ class ApiService {
 
     // Send a request to retrieve conversations.
     Future<http.Response> send(String? accessToken) async {
-      return await http.get(
-        Uri.parse('$baseUrl/api/learning/conversations/'),
-        headers: {
-          'Content-Type': 'application/json',
-          if (accessToken != null && accessToken.isNotEmpty)
-            'Authorization': 'Bearer $accessToken',
-        },
+      return _withNetworkErrorHandling(
+        () => http.get(
+          Uri.parse('$baseUrl/api/learning/conversations/'),
+          headers: {
+            'Content-Type': 'application/json',
+            if (accessToken != null && accessToken.isNotEmpty)
+              'Authorization': 'Bearer $accessToken',
+          },
+        ),
       );
     }
 
@@ -309,13 +351,15 @@ class ApiService {
 
     // Send a request for the selected conversation.
     Future<http.Response> send(String? accessToken) async {
-      return await http.get(
-        Uri.parse('$baseUrl/api/learning/conversations/$id/'),
-        headers: {
-          'Content-Type': 'application/json',
-          if (accessToken != null && accessToken.isNotEmpty)
-            'Authorization': 'Bearer $accessToken',
-        },
+      return _withNetworkErrorHandling(
+        () => http.get(
+          Uri.parse('$baseUrl/api/learning/conversations/$id/'),
+          headers: {
+            'Content-Type': 'application/json',
+            if (accessToken != null && accessToken.isNotEmpty)
+              'Authorization': 'Bearer $accessToken',
+          },
+        ),
       );
     }
 
@@ -359,14 +403,16 @@ class ApiService {
 
     // Sends the pin status update to Django.
     Future<http.Response> send(String? accessToken) {
-      return http.patch(
-        Uri.parse('$baseUrl/api/learning/conversations/$conversationId/'),
-        headers: {
-          'Content-Type': 'application/json',
-          if (accessToken != null && accessToken.isNotEmpty)
-            'Authorization': 'Bearer $accessToken',
-        },
-        body: jsonEncode({'is_pinned': isPinned}),
+      return _withNetworkErrorHandling(
+        () => http.patch(
+          Uri.parse('$baseUrl/api/learning/conversations/$conversationId/'),
+          headers: {
+            'Content-Type': 'application/json',
+            if (accessToken != null && accessToken.isNotEmpty)
+              'Authorization': 'Bearer $accessToken',
+          },
+          body: jsonEncode({'is_pinned': isPinned}),
+        ),
       );
     }
 
@@ -397,13 +443,15 @@ class ApiService {
 
     // Send the DELETE request.
     Future<http.Response> send(String? accessToken) async {
-      return await http.delete(
-        Uri.parse('$baseUrl/api/learning/conversations/$id/'),
-        headers: {
-          'Content-Type': 'application/json',
-          if (accessToken != null && accessToken.isNotEmpty)
-            'Authorization': 'Bearer $accessToken',
-        },
+      return _withNetworkErrorHandling(
+        () => http.delete(
+          Uri.parse('$baseUrl/api/learning/conversations/$id/'),
+          headers: {
+            'Content-Type': 'application/json',
+            if (accessToken != null && accessToken.isNotEmpty)
+              'Authorization': 'Bearer $accessToken',
+          },
+        ),
       );
     }
 
@@ -437,32 +485,32 @@ class ApiService {
   // LEARNING CHAT
   // --------------------------------------------------
 
-  // Sends a message to the chatbot inside a specific conversation.
-  static Future<Map<String, dynamic>> chat({
-    required String message,
-    required int conversationId,
-  }) async {
+ // Sends a message to the chatbot inside a specific conversation.
+static Future<Map<String, dynamic>> chat({
+  required String message,
+  required int conversationId,
+}) async {
+  try {
     // Get the stored access token.
     var token = await getAccessToken();
 
-    // Send the chat request to Django.
+    // Send the chat request to Django with a timeout.
     Future<http.Response> send(String? accessToken) async {
-      return await http.post(
-        Uri.parse('$baseUrl/api/learning/chat/'),
-        headers: {
-          'Content-Type': 'application/json',
-          if (accessToken != null && accessToken.isNotEmpty)
-            'Authorization': 'Bearer $accessToken',
-        },
-        body: jsonEncode({
-          'message': message,
-          'conversation_id': conversationId,
-        }),
-      ).timeout(
-        const Duration(seconds: 50),
-        onTimeout: () => throw Exception(
-          'انتهت مهلة الاتصال بالخادم. تحقق من اتصال الإنترنت وحاول مرة أخرى.',
-        ),
+      return await _withNetworkErrorHandling(
+        () => http
+            .post(
+              Uri.parse('$baseUrl/api/learning/chat/'),
+              headers: {
+                'Content-Type': 'application/json',
+                if (accessToken != null && accessToken.isNotEmpty)
+                  'Authorization': 'Bearer $accessToken',
+              },
+              body: jsonEncode({
+                'message': message,
+                'conversation_id': conversationId,
+              }),
+            )
+            .timeout(const Duration(seconds: 30)),
       );
     }
 
@@ -478,13 +526,19 @@ class ApiService {
       response = await send(token);
     }
 
-    // Decode the response from Django.
-    Map<String, dynamic> data;
+    // Decode the response safely.
+    Map<String, dynamic> data = {};
+
     try {
       final decoded = jsonDecode(response.body);
-      data = decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+
+      if (decoded is Map<String, dynamic>) {
+        data = decoded;
+      }
     } on FormatException {
-      data = <String, dynamic>{};
+      throw ApiException(
+        'حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.',
+      );
     }
 
     // Return the chatbot response if successful.
@@ -492,14 +546,30 @@ class ApiService {
       return data;
     }
 
-    // Throw an exception if the request failed.
-    throw Exception(
+    // Handle authentication errors.
+    if (response.statusCode == 401) {
+      throw ApiException(
+        'انتهت صلاحية جلسة الدخول. يرجى تسجيل الدخول مرة أخرى.',
+      );
+    }
+
+    // Handle server errors.
+    if (response.statusCode >= 500) {
+      throw ApiException(
+        'نواجه مشكلة في الخادم حالياً. يرجى المحاولة لاحقاً.',
+      );
+    }
+
+    // Handle other HTTP errors.
+    throw ApiException(
       data['message'] ??
           data['detail'] ??
-          'تعذر إكمال الطلب (رمز ${response.statusCode}). حاول مرة أخرى بعد قليل.',
+          'تعذر إرسال رسالتك. يرجى المحاولة مرة أخرى.',
     );
+  } on ApiException {
+    rethrow;
   }
-
+}
   // --------------------------------------------------
   // SAVE TOKENS
   // --------------------------------------------------
@@ -548,10 +618,12 @@ class ApiService {
     }
 
     try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/api/auth/token/refresh/'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'refresh': refreshToken}),
+      final response = await _withNetworkErrorHandling(
+        () => http.post(
+          Uri.parse('$baseUrl/api/auth/token/refresh/'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'refresh': refreshToken}),
+        ),
       );
 
       if (response.statusCode != 200) {
@@ -604,9 +676,11 @@ class ApiService {
 
     // First try the existing access token.
     try {
-      final response = await http.get(
-        Uri.parse('$baseUrl/api/auth/me/'),
-        headers: {'Authorization': 'Bearer $accessToken'},
+      final response = await _withNetworkErrorHandling(
+        () => http.get(
+          Uri.parse('$baseUrl/api/auth/me/'),
+          headers: {'Authorization': 'Bearer $accessToken'},
+        ),
       );
 
       if (response.statusCode == 200) {
@@ -635,9 +709,11 @@ class ApiService {
       throw Exception('User is not authenticated');
     }
 
-    var response = await http.get(
-      Uri.parse('$baseUrl/api/auth/me/'),
-      headers: {'Authorization': 'Bearer $token'},
+    var response = await _withNetworkErrorHandling(
+      () => http.get(
+        Uri.parse('$baseUrl/api/auth/me/'),
+        headers: {'Authorization': 'Bearer $token'},
+      ),
     );
 
     // Access token expired.
@@ -651,9 +727,11 @@ class ApiService {
       token = await getAccessToken();
 
       // Retry request with new access token.
-      response = await http.get(
-        Uri.parse('$baseUrl/api/auth/me/'),
-        headers: {'Authorization': 'Bearer $token'},
+      response = await _withNetworkErrorHandling(
+        () => http.get(
+          Uri.parse('$baseUrl/api/auth/me/'),
+          headers: {'Authorization': 'Bearer $token'},
+        ),
       );
     }
 
@@ -689,13 +767,15 @@ class ApiService {
 
     try {
       if (accessToken != null && refreshToken != null) {
-        final response = await http.post(
-          Uri.parse('$baseUrl/api/auth/logout/'),
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer $accessToken',
-          },
-          body: jsonEncode({'refresh': refreshToken}),
+        final response = await _withNetworkErrorHandling(
+          () => http.post(
+            Uri.parse('$baseUrl/api/auth/logout/'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $accessToken',
+            },
+            body: jsonEncode({'refresh': refreshToken}),
+          ),
         );
 
         print('Logout status: ${response.statusCode}');

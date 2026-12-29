@@ -53,96 +53,114 @@ class _HomeScreenState extends State<HomeScreen> {
   // SEND MESSAGE
   // =====================================================
 
-  Future<void> _sendMessage() async {
-    final text = _messageController.text.trim();
+// Sends a message and handles both successful responses and connection errors.
+Future<void> _sendMessage() async {
+  final text = _messageController.text.trim();
 
-    // Don't send an empty message.
-    if (text.isEmpty || _isLoading) {
-      return;
-    }
+  // Don't send an empty message or duplicate requests.
+  if (text.isEmpty || _isLoading) {
+    return;
+  }
 
-    // Add user's message to the UI.
-    setState(() {
-      _messages.add(
-        _ChatMessage(text: text, isUser: true, time: _currentTime()),
-      );
-
-      _isLoading = true;
-    });
-
-    // Clear the input field.
-    _messageController.clear();
-
-    // Scroll down so the new message is visible.
-    _scrollToBottom();
-
-    try {
-  // Create a conversation when sending the first message.
-  if (_conversationId == null) {
-    final conversation = await ApiService.createConversation();
-
-    _conversationId = int.tryParse(
-      conversation['id'].toString(),
+  // Add the user's message and activate the loading state.
+  setState(() {
+    _messages.add(
+      _ChatMessage(text: text, isUser: true, time: _currentTime()),
     );
 
-    if (_conversationId == null) {
-      throw Exception('Failed to create conversation ID.');
-    }
-  }
+    _isLoading = true;
+  });
 
-  // Send the message using the current conversation ID.
-    // Send the message and receive the assistant's response.
-      final data = await ApiService.chat(
-        message: text,
-        conversationId: _conversationId!,
+  // Clear the input field.
+  _messageController.clear();
+
+  // Scroll down to display the new message.
+  _scrollToBottom();
+
+  try {
+    // Create a conversation when sending the first message.
+    if (_conversationId == null) {
+      final conversation = await ApiService.createConversation();
+
+      _conversationId = int.tryParse(
+        conversation['id'].toString(),
       );
 
-      // Extract the assistant's answer.
-      final answer = data['answer']?.toString() ??
-          data['response']?.toString() ??
-          '';
-
-      if (!mounted) return;
-
-      if (answer.trim().isEmpty) {
-        throw Exception('عاد المساعد بإجابة فارغة. حاول مرة أخرى.');
+      if (_conversationId == null) {
+        throw ApiException('تعذر إنشاء المحادثة. حاول مرة أخرى.');
       }
-
-      // Display the response immediately in the current chat and stop the
-      // typing indicator. The backend has already persisted this answer.
-      setState(() {
-        _messages.add(
-          _ChatMessage(
-            text: answer,
-            isUser: false,
-            time: _currentTime(),
-          ),
-        );
-        _isLoading = false;
-      });
-      _scrollToBottom();
     }
-    catch (e) {
-      if (!mounted) return;
 
-      setState(() {
-        _isLoading = false;
-        _messages.add(
-          _ChatMessage(
-            text:
-                'تعذر الاتصال بالمساعد الآن.\n\n'
-                '${_readableError(e)}',
-            isUser: false,
-            time: _currentTime(),
-          ),
-        );
-      });
+    // Send the message to the chatbot.
+    final data = await ApiService.chat(
+      message: text,
+      conversationId: _conversationId!,
+    );
 
-      debugPrint('Chatbot error: $e');
+    // Extract the assistant's answer.
+    final answer = data['answer']?.toString() ??
+        data['response']?.toString() ??
+        '';
 
-      _scrollToBottom();
-    }
+    // Display the assistant's response.
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = false;
+
+      _messages.add(
+        _ChatMessage(
+          text: answer.isNotEmpty
+              ? answer
+              : 'لم أتمكن من الحصول على إجابة. حاول مرة أخرى.',
+          isUser: false,
+          time: _currentTime(),
+        ),
+      );
+    });
+
+    // Scroll down to display the assistant's response.
+    _scrollToBottom();
+  } on ApiException catch (e) {
+    // Display a friendly error message without technical details.
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = false;
+
+      _messages.add(
+        _ChatMessage(
+          text: e.message,
+          isUser: false,
+          time: _currentTime(),
+        ),
+      );
+    });
+
+    _scrollToBottom();
+
+    debugPrint('Chatbot request failed: ${e.message}');
+  } catch (e) {
+    // Handle unexpected errors without exposing them to the student.
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = false;
+
+      _messages.add(
+        _ChatMessage(
+          text: 'حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.',
+          isUser: false,
+          time: _currentTime(),
+        ),
+      );
+    });
+
+    _scrollToBottom();
+
+    debugPrint('Unexpected chatbot error: $e');
   }
+}
 
 
     // Loads an existing conversation and displays its messages.
@@ -198,7 +216,7 @@ class _HomeScreenState extends State<HomeScreen> {
       debugPrint('Failed to load conversation: $e');
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not load conversation: $e')),
+        SnackBar(content: Text(_readableError(e))),
       );
     }
   }
@@ -317,7 +335,7 @@ class _HomeScreenState extends State<HomeScreen> {
             onPressed: () async {
 
 
-              CustomNavigation.slideFromRight(
+              final updatedPinStatus = await CustomNavigation.slideFromRight<bool>(
                 context,
                 OptionsScreen(
                   messages: _messages
@@ -333,25 +351,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       // Identifies the active conversation and its pin status.
                       conversationId: _conversationId ?? 0,
                       isPinned: _isPinned,
-                ),
-              );
-              // Opens options for the current conversation.
-              final updatedPinStatus = await Navigator.push<bool>(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => OptionsScreen(
-                    messages: _messages
-                        .map(
-                          (message) => ChatExportMessage(
-                            text: message.text,
-                            isUser: message.isUser,
-                            time: message.time,
-                          ),
-                        )
-                        .toList(growable: false),
-                    conversationId: _conversationId ?? 0,
-                    isPinned: _isPinned,
-                  ),
                 ),
               );
 

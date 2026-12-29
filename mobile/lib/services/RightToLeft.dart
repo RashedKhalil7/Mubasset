@@ -28,13 +28,13 @@ class CustomNavigation {
     );
   }
 
-  static void slideFromRight(
+  static Future<T?> slideFromRight<T>(
       BuildContext context,
       Widget page,
       ) {
-    Navigator.push(
+    return Navigator.push<T>(
       context,
-      PageRouteBuilder(
+      PageRouteBuilder<T>(
         transitionDuration: const Duration(milliseconds: 300),
         pageBuilder: (context, animation, secondaryAnimation) => page,
         transitionsBuilder:

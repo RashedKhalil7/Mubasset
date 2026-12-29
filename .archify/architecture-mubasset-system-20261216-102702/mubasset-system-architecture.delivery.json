@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "a9ede9f4-75fb-46bb-a62d-8a80c4427eac",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/rashed/MyProjects/Dart/mubasset/.archify/architecture-mubasset-system-20261216-102702/candidate.json",
+  "output": "/home/rashed/MyProjects/Dart/mubasset/.archify/architecture-mubasset-system-20261216-102702/mubasset-system-architecture.html",
+  "specification": {
+    "sha256": "7a6749f23630618e96856e7b5bab7b370e8b2ac3eb473bec5802850c4573945c",
+    "bytes": 9611
+  },
+  "artifact": {
+    "sha256": "27ec4ac3a24d15bc5867b565ad8846a25d6a69eac314df518b4109e9a420ea66",
+    "bytes": 861399
+  }
+}
