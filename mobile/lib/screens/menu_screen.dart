@@ -50,11 +50,15 @@ class MenuScreen extends StatefulWidget {
   /// Called when the user taps New Chat.
   final VoidCallback? onNewChat;
 
-
   // Notifies HomeScreen when the user selects a previous conversation.
   final void Function(int conversationId)? onOpenConversation;
 
-  const MenuScreen({super.key, this.onPinChat, this.onNewChat, this.onOpenConversation});
+  const MenuScreen({
+    super.key,
+    this.onPinChat,
+    this.onNewChat,
+    this.onOpenConversation,
+  });
 
   @override
   State<MenuScreen> createState() => _MenuScreenState();
@@ -66,7 +70,7 @@ class _MenuScreenState extends State<MenuScreen> {
   bool _isLoadingUser = true;
   bool _showPinnedChats = false;
   bool _muteNotifications = true;
-    // Stores conversations retrieved from Django.
+  // Stores conversations retrieved from Django.
   List<dynamic> _conversations = [];
 
   // Tracks whether conversations are currently loading.
@@ -79,12 +83,11 @@ class _MenuScreenState extends State<MenuScreen> {
   void initState() {
     super.initState();
 
-     // Load the user's profile.
+    // Load the user's profile.
     _loadUser();
 
     // Load the user's previous conversations.
     _loadConversations();
-
   }
 
   // ── Load logged-in user from Django ─────────────────────────────────────
@@ -146,7 +149,6 @@ class _MenuScreenState extends State<MenuScreen> {
     }
   }
 
-
   // Asks the user to confirm before deleting a conversation.
   Future<void> _confirmDeleteConversation(_Recent conversation) async {
     final shouldDelete = await showDialog<bool>(
@@ -167,10 +169,7 @@ class _MenuScreenState extends State<MenuScreen> {
             // Confirm deletion.
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text(
-                'Delete',
-                style: TextStyle(color: Colors.red),
-              ),
+              child: const Text('Delete', style: TextStyle(color: Colors.red)),
             ),
           ],
         );
@@ -198,9 +197,7 @@ class _MenuScreenState extends State<MenuScreen> {
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Conversation deleted successfully.'),
-        ),
+        const SnackBar(content: Text('Conversation deleted successfully.')),
       );
     } catch (e) {
       // Display an error if deletion fails.
@@ -278,31 +275,28 @@ class _MenuScreenState extends State<MenuScreen> {
                         ),
                       )
                     else
-                    // Build a tile for each pinned conversation.
-                    ..._pinnedConversations.map((conversation) {
-                      final title =
-                          conversation['title']?.toString() ?? 'New Chat';
+                      // Build a tile for each pinned conversation.
+                      ..._pinnedConversations.map((conversation) {
+                        final title =
+                            conversation['title']?.toString() ?? 'New Chat';
 
-                      final messages = conversation['messages'] as List? ?? [];
+                        final messages =
+                            conversation['messages'] as List? ?? [];
 
-                      final preview = messages.isNotEmpty
-                          ? messages.last['content']?.toString() ?? ''
-                          : 'No messages yet';
+                        final preview = messages.isNotEmpty
+                            ? messages.last['content']?.toString() ?? ''
+                            : 'No messages yet';
 
-                      // Convert the conversation ID to an integer.
-                      final conversationId =
-                          int.parse(conversation['id'].toString());
+                        // Convert the conversation ID to an integer.
+                        final conversationId = int.parse(
+                          conversation['id'].toString(),
+                        );
 
-                      // Return the conversation tile.
-                      return _recentTile(
-                        _Recent(
-                          conversationId,
-                          title,
-                          preview,
-                          '',
-                        ),
-                      );
-                    }),
+                        // Return the conversation tile.
+                        return _recentTile(
+                          _Recent(conversationId, title, preview, ''),
+                        );
+                      }),
                   ],
                   const Padding(
                     padding: EdgeInsets.only(left: 4, bottom: 6),
@@ -333,7 +327,7 @@ class _MenuScreenState extends State<MenuScreen> {
                         style: const TextStyle(color: Colors.red),
                       ),
                     )
-                    else if (_recentConversations.isEmpty)
+                  else if (_recentConversations.isEmpty)
                     const Padding(
                       padding: EdgeInsets.all(12),
                       child: Text(
@@ -343,7 +337,8 @@ class _MenuScreenState extends State<MenuScreen> {
                     )
                   else
                     ..._recentConversations.map((conversation) {
-                      final title = conversation['title']?.toString() ?? 'New Chat';
+                      final title =
+                          conversation['title']?.toString() ?? 'New Chat';
                       final messages = conversation['messages'] as List? ?? [];
 
                       // Get the latest message as a preview.
@@ -352,15 +347,12 @@ class _MenuScreenState extends State<MenuScreen> {
                           : 'No messages yet';
 
                       // Convert the conversation ID to an integer.
-                      final conversationId = int.parse(conversation['id'].toString());
+                      final conversationId = int.parse(
+                        conversation['id'].toString(),
+                      );
 
                       return _recentTile(
-                        _Recent(
-                          conversationId,
-                          title,
-                          preview,
-                          '',
-                        ),
+                        _Recent(conversationId, title, preview, ''),
                       );
                     }),
                   const Padding(
@@ -381,8 +373,6 @@ class _MenuScreenState extends State<MenuScreen> {
                   _navTile(Icons.insights_outlined, 'My Progress'),
                   _navTile(Icons.lightbulb_outline, 'Recommendations'),
                   _navTile(Icons.settings_outlined, 'Settings'),
-
-                  
 
                   const SizedBox(height: 8),
                   Padding(
@@ -424,29 +414,21 @@ class _MenuScreenState extends State<MenuScreen> {
                   ),
 
                   // Opens the About Mubasset information screen.
-                  _navTileWithAction(
-                    Icons.info_outline,
-                    'About Mubasset',
-                    () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const AboutMubassetPage(),
-                        ),
-                      );
-                    },
-                  ),
-                  
+                  _navTileWithAction(Icons.info_outline, 'About Mubasset', () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const AboutMubassetPage(),
+                      ),
+                    );
+                  }),
+
                   const SizedBox(height: 8),
                   _logoutTile(),
                 ],
               ),
             ),
-            const Divider(
-              height: 1,
-              thickness: 1,
-              color: _line,
-            ),
+            const Divider(height: 1, thickness: 1, color: _line),
             _userRow(),
           ],
         ),
@@ -464,11 +446,7 @@ class _MenuScreenState extends State<MenuScreen> {
             onPressed: () {
               Navigator.pop(context);
             },
-            icon: const Icon(
-              Icons.close,
-              size: 20,
-              color: _ink,
-            ),
+            icon: const Icon(Icons.close, size: 20, color: _ink),
           ),
           const Expanded(
             child: Text(
@@ -481,11 +459,7 @@ class _MenuScreenState extends State<MenuScreen> {
               ),
             ),
           ),
-          const Icon(
-            Icons.search,
-            size: 24,
-            color: _ink,
-          ),
+          const Icon(Icons.search, size: 24, color: _ink),
         ],
       ),
     );
@@ -499,17 +473,10 @@ class _MenuScreenState extends State<MenuScreen> {
         borderRadius: BorderRadius.circular(16),
         onTap: widget.onNewChat,
         child: const Padding(
-          padding: EdgeInsets.symmetric(
-            vertical: 20,
-            horizontal: 20,
-          ),
+          padding: EdgeInsets.symmetric(vertical: 20, horizontal: 20),
           child: Row(
             children: [
-              Icon(
-                Icons.add,
-                color: Colors.white,
-                size: 24,
-              ),
+              Icon(Icons.add, color: Colors.white, size: 24),
               SizedBox(width: 14),
               Text(
                 'New Chat',
@@ -560,7 +527,7 @@ class _MenuScreenState extends State<MenuScreen> {
               const SizedBox(width: 14),
               const Expanded(
                 child: Text(
-                  'Pin Chat',
+                  'Pinned Chats',
                   style: TextStyle(
                     color: _ink,
                     fontSize: 16,
@@ -569,7 +536,9 @@ class _MenuScreenState extends State<MenuScreen> {
                 ),
               ),
               Icon(
-                _showPinnedChats ? Icons.keyboard_arrow_up : Icons.chevron_right,
+                _showPinnedChats
+                    ? Icons.keyboard_arrow_up
+                    : Icons.chevron_right,
                 color: _green,
                 size: 22,
               ),
@@ -588,16 +557,10 @@ class _MenuScreenState extends State<MenuScreen> {
         widget.onOpenConversation?.call(r.id);
       },
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 20,
-          vertical: 12,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         child: Row(
           children: [
-            const Icon(
-              Icons.chat_bubble_outline,
-              color: Colors.grey,
-            ),
+            const Icon(Icons.chat_bubble_outline, color: Colors.grey),
             const SizedBox(width: 12),
 
             // Display the conversation title and preview.
@@ -619,10 +582,7 @@ class _MenuScreenState extends State<MenuScreen> {
                     r.preview,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey,
-                    ),
+                    style: const TextStyle(fontSize: 12, color: Colors.grey),
                   ),
                 ],
               ),
@@ -643,56 +603,44 @@ class _MenuScreenState extends State<MenuScreen> {
       ),
     );
   }
-    Widget _navTile(IconData icon, String label) {
-      return InkWell(
-        onTap: () {},
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: const BoxDecoration(
-                  color: _mint,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  icon,
-                  color: _green,
-                  size: 22,
-                ),
+
+  Widget _navTile(IconData icon, String label) {
+    return InkWell(
+      onTap: () {},
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: const BoxDecoration(
+                color: _mint,
+                shape: BoxShape.circle,
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: _ink,
-                  ),
+              child: Icon(icon, color: _green, size: 22),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: _ink,
                 ),
               ),
-              const Icon(
-                Icons.chevron_right,
-                color: _muted,
-                size: 22,
-              ),
-            ],
-          ),
+            ),
+            const Icon(Icons.chevron_right, color: _muted, size: 22),
+          ],
         ),
-      );
-    }
+      ),
+    );
+  }
 
-
-    // Builds a navigation tile with a custom action.
-  Widget _navTileWithAction(
-    IconData icon,
-    String label,
-    VoidCallback onTap,
-  ) {
+  // Builds a navigation tile with a custom action.
+  Widget _navTileWithAction(IconData icon, String label, VoidCallback onTap) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
@@ -707,11 +655,7 @@ class _MenuScreenState extends State<MenuScreen> {
                 color: _mint,
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                icon,
-                color: _green,
-                size: 22,
-              ),
+              child: Icon(icon, color: _green, size: 22),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -724,11 +668,7 @@ class _MenuScreenState extends State<MenuScreen> {
                 ),
               ),
             ),
-            const Icon(
-              Icons.chevron_right,
-              color: _muted,
-              size: 22,
-            ),
+            const Icon(Icons.chevron_right, color: _muted, size: 22),
           ],
         ),
       ),
@@ -771,9 +711,8 @@ class _MenuScreenState extends State<MenuScreen> {
         } catch (e) {
           if (!mounted) return;
           debugPrint('Logout error: $e');
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Could not log out: $e')),
-          );
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text('Could not log out: $e')));
         }
       },
       borderRadius: BorderRadius.circular(12),
@@ -831,10 +770,7 @@ class _MenuScreenState extends State<MenuScreen> {
                   children: [
                     Text(
                       'Free plan · ',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: _muted,
-                      ),
+                      style: TextStyle(fontSize: 13, color: _muted),
                     ),
                     Text(
                       'Upgrade',
@@ -870,10 +806,7 @@ class _MenuScreenState extends State<MenuScreen> {
       width: 44,
       height: 44,
       alignment: Alignment.center,
-      decoration: const BoxDecoration(
-        color: _mint,
-        shape: BoxShape.circle,
-      ),
+      decoration: const BoxDecoration(color: _mint, shape: BoxShape.circle),
       child: Text(
         _getInitials(_fullName),
         style: const TextStyle(
